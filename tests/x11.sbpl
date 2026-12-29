@@ -32,6 +32,73 @@ data 64 + "\x56\x34\x12\0\xff\0\0\0" 8 memeq? assert
 
 w x11::should_close ! assert
 declare event char 32
+func input_event kind int64 detail int64 : in
+    event 0 kind char char$$
+    event 1 detail char char$$
+    server event 32 x11::send
+end
+
+x11::keysyms 42 + gfx::KEY_W !!
+2 42 input_event
+event 24 + ptr@int16 -3 int16 !!
+event 26 + ptr@int16 500 int16 !!
+4 1 input_event
+4 4 input_event
+5 4 input_event
+4 4 input_event
+w x11::should_close ! assert
+gfx::KEY_W gfx::key_down assert
+gfx::KEY_W gfx::key_pressed assert
+gfx::KEY_A gfx::key_up assert
+gfx::MOUSE_LEFT gfx::mouse_pressed assert
+gfx::MOUSE_LEFT gfx::mouse_down assert
+gfx::mouse_x -3 = gfx::mouse_y 500 = && assert
+gfx::mouse_wheel 2 = assert
+
+x11::begin_frame
+2 42 input_event
+4 5 input_event
+w x11::should_close ! assert
+gfx::KEY_W gfx::key_down assert
+gfx::KEY_W gfx::key_pressed ! assert
+gfx::MOUSE_LEFT gfx::mouse_pressed ! assert
+gfx::mouse_wheel -1 = assert
+
+x11::begin_frame
+3 42 input_event
+5 1 input_event
+4 3 input_event
+5 3 input_event
+w x11::should_close ! assert
+gfx::KEY_W gfx::key_released assert
+gfx::KEY_W gfx::key_up assert
+gfx::MOUSE_LEFT gfx::mouse_released assert
+gfx::MOUSE_RIGHT gfx::mouse_pressed assert
+gfx::MOUSE_RIGHT gfx::mouse_released assert
+gfx::MOUSE_RIGHT gfx::mouse_up assert
+gfx::mouse_wheel 0 = assert
+
+x11::begin_frame
+2 42 input_event
+4 1 input_event
+10 0 input_event
+w x11::should_close ! assert
+gfx::KEY_W gfx::key_pressed assert
+gfx::KEY_W gfx::key_released assert
+gfx::KEY_W gfx::key_up assert
+gfx::MOUSE_LEFT gfx::mouse_up assert
+
+x11::begin_frame
+event 0 6 char char$$
+event 24 + ptr@int16 321 int16 !!
+server event 16 x11::send
+w x11::should_close ! assert
+gfx::mouse_x -3 = assert
+server event 16 + 16 x11::send
+w x11::should_close ! assert
+gfx::mouse_x 321 = assert
+gfx::KEY_W gfx::key_released ! assert
+
 event 0 0xa1 char char$$
 event 1 32 char char$$
 event 4 1 char char$$

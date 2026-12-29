@@ -71,10 +71,12 @@ namespace gfx in
         frame ?? NULL != "gfx: no open window" assert_msg
         window frame ?? x11::present
         pace_frame
+        x11::begin_frame
     end
 
     func close : in
         if frame ?? NULL = then return end
+        x11::reset_input
         0 set_fps
         window x11::Window.fd ?? sys_close drop
         window x11::Window.packet ?? free

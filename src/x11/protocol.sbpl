@@ -1,5 +1,6 @@
 include "connection.sbpl"
 include "../canvas.sbpl"
+include "../input.sbpl"
 
 namespace x11 in
     private const CREATE_WINDOW 1
@@ -8,22 +9,36 @@ namespace x11 in
     private const CHANGE_PROPERTY 18
     private const CREATE_GC 55
     private const PUT_IMAGE 72
+    private const QUERY_EXTENSION 98
+    private const GET_KEYBOARD_MAPPING 101
+    private const XKB_PER_CLIENT_FLAGS 21
+    private const XKB_CORE_KEYBOARD 0x100
+    private const DETECTABLE_REPEAT 1
     private const Z_PIXMAP 2
     private const CW_EVENT_MASK 0x800
     private const STRUCTURE_NOTIFY 0x20000
+    private const KEY_EVENTS 0x03
+    private const BUTTON_EVENTS 0x0c
+    private const ENTER_LEAVE 0x30
+    private const POINTER_MOTION 0x40
+    private const FOCUS_CHANGE 0x200000
+    private const INPUT_EVENTS KEY_EVENTS BUTTON_EVENTS | ENTER_LEAVE | POINTER_MOTION | FOCUS_CHANGE |
     private const WM_NAME 39
     private const STRING 31
     private const ATOM 4
 
     struct Event in
         kind uint8
-        format uint8
+        detail uint8
         sequence uint16
         window uint32
         message_type uint32
         data uint32
         unused1 uint64
-        unused2 uint64
+        x int16
+        y int16
+        state uint16
+        padding uint16
     end
 
     struct Window in
@@ -74,6 +89,69 @@ namespace x11 in
         "x11: missing root visual" eputs 1 exit
     end
 
+    private func reply fd int64 data string : in
+        fd data 32 read_all "x11: missing reply" assert_msg
+        data ?? 1 = "x11: request failed" assert_msg
+    end
+
+    private func enable_detectable_repeat fd int64 : in
+        declare query char 20
+        query QUERY_EXTENSION char !!
+        query 2 5 put16
+        query 4 9 put16
+        query 8 + "XKEYBOARD" 9 memcpy
+        fd query 20 send
+
+        declare result char 32
+        fd result reply
+        if result 8 char?? 0 = then return end
+        result 9 char?? let opcode
+
+        declare use char 8
+        use opcode !!
+        use 2 2 put16
+        use 4 1 put16
+        fd use 8 send
+        fd result reply
+        if result 1 char?? 0 = then return end
+
+        declare flags char 28
+        flags opcode !!
+        flags 1 XKB_PER_CLIENT_FLAGS char char$$
+        flags 2 7 put16
+        flags 4 XKB_CORE_KEYBOARD put16
+        flags 8 DETECTABLE_REPEAT put32
+        flags 12 DETECTABLE_REPEAT put32
+        fd flags 28 send
+        fd result reply
+    end
+
+    private func load_keyboard fd int64 first int64 last int64 : in
+        first 8 >= first last <= && "x11: invalid keycode range" assert_msg
+        last first - 1 + let count
+        declare request char 8
+        request GET_KEYBOARD_MAPPING char !!
+        request 2 2 put16
+        request 4 first char char$$
+        request 5 count char char$$
+        fd request 8 send
+
+        declare result char 32
+        fd result reply
+        result 1 char?? int64 4 * let stride
+        stride count * let size
+        stride 0 > result 4 get32 4 * size = && "x11: invalid keymap" assert_msg
+
+        size malloc ptr@char let mapping
+        mapping NULL != "x11: keymap allocation failed" assert_msg
+        fd mapping size read_all "x11: truncated keymap" assert_msg
+        for 0 count i do
+            keysyms first i + + mapping i stride * get32 !!
+        end
+
+        mapping free
+    end
+
     private func setup w ptr@Window width int64 : int64 in
         w Window.fd ?? let fd
         declare prefix char 8
@@ -113,6 +191,9 @@ namespace x11 in
         "x11: expected a little-endian 24-bit display with 32-bit pixels" assert_msg
         screen limit check_visual
 
+        fd info 26 char?? int64 info 27 char?? int64 load_keyboard
+        fd enable_detectable_repeat
+
         screen 0 get32
         info free
     end
@@ -127,10 +208,9 @@ namespace x11 in
         request 8 + name n memcpy
         fd request n padded 8 + send
 
-        declare reply char 32
-        fd reply 32 read_all "x11: missing InternAtom reply" assert_msg
-        reply ?? 1 = "x11: InternAtom failed" assert_msg
-        reply 8 get32
+        declare result char 32
+        fd result reply
+        result 8 get32
     end
 
     private func property w ptr@Window atom int64 kind int64 format int64 data ptr@any count int64 : in
@@ -152,6 +232,7 @@ namespace x11 in
     end
 
     func open w ptr@Window width int64 height int64 title string : in
+        reset_input
         w Window.received 0 !!
         connect let fd
         w Window.fd fd !!
@@ -167,7 +248,7 @@ namespace x11 in
         create 16 width put16
         create 18 height put16
         create 28 CW_EVENT_MASK put32
-        create 32 STRUCTURE_NOTIFY put32
+        create 32 STRUCTURE_NOTIFY INPUT_EVENTS | put32
         fd create 36 send
 
         w WM_NAME STRING 8 title title strlen property

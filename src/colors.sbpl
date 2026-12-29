@@ -4,4 +4,9 @@ namespace gfx in
     const RED   0xff0000
     const GREEN 0x00ff00
     const BLUE  0x0000ff
+
+    const TURQUOISE 0x59d4de
+    const CORAL     0xff956e
+    const MIDNIGHT  0x141728
+    const SLATE     0x454c6e
 end

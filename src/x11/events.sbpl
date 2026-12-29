@@ -3,6 +3,12 @@ include "protocol.sbpl"
 namespace x11 in
     private const MSG_DONTWAIT 0x40
     private const EAGAIN -11
+    private const KEY_PRESS 2
+    private const KEY_RELEASE 3
+    private const BUTTON_PRESS 4
+    private const BUTTON_RELEASE 5
+    private const LEAVE_NOTIFY 8
+    private const FOCUS_OUT 10
     private const DESTROY_NOTIFY 17
     private const CLIENT_MESSAGE 33
 
@@ -20,20 +26,37 @@ namespace x11 in
                 w Window.received offset n + !!
                 continue
             end
+
             w Window.received 0 !!
 
             event Event.kind ?? int64 127 & let kind
             if kind 0 = then
                 "x11: protocol error" eputs
                 true return
+
+            elif kind KEY_PRESS = kind KEY_RELEASE = || then
+                event Event.detail ?? int64 kind KEY_PRESS = key_event
+
+            elif kind BUTTON_PRESS >= kind LEAVE_NOTIFY <= && then
+                pointer_x event Event.x ?? int64 !!
+                pointer_y event Event.y ?? int64 !!
+                if kind BUTTON_PRESS = kind BUTTON_RELEASE = || then
+                    event Event.detail ?? int64 kind BUTTON_PRESS = button_event
+                end
+
+            elif kind FOCUS_OUT = then
+                release_input
+
             elif kind DESTROY_NOTIFY = then
                 true return
-            elif kind CLIENT_MESSAGE = event Event.format ?? int64 32 = && then
+
+            elif kind CLIENT_MESSAGE = event Event.detail ?? int64 32 = && then
                 if event Event.window ?? int64 w Window.id ?? != then continue end
                 if event Event.message_type ?? int64 w Window.protocols ?? != then continue end
                 if event Event.data ?? int64 w Window.delete_window ?? = then true return end
             end
         end
+
         true
     end
 end
