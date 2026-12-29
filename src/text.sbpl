@@ -1,0 +1,95 @@
+include "draw.sbpl"
+include "string.sbpl"
+
+namespace gfx in
+    private const GLYPH_SIZE 8
+    private const FIRST_PIXEL 1 GLYPH_SIZE GLYPH_SIZE * 1 - <<
+
+    func measure_text message string scale int64 : int64 in
+        if scale 0 <= then 0 return end
+
+        0 let longest
+        0 let width
+
+        while message ?? do
+            if message ?? '\n' = then
+                0 let width
+            else
+                width 1 + let width
+                if width longest > then width let longest end
+            end
+
+            message 1 + let message
+        end
+
+        longest GLYPH_SIZE * scale *
+    end
+
+    private func draw_glyph canvas ptr@Canvas x int64 y int64 bits int64 scale int64 color int64 : in
+        for 0 GLYPH_SIZE row do
+            for 0 GLYPH_SIZE col do
+                if bits FIRST_PIXEL & then
+                    canvas x col scale * + y row scale * + scale scale color rectangle
+                end
+
+                bits 1 << let bits
+            end
+        end
+    end
+
+    func text canvas ptr@Canvas x int64 y int64 message string scale int64 color int64 : in
+        if scale 0 <= then return end
+
+        ; ASCII space through ~, one byte per row, top left pixel first.
+        [
+            0x0000000000000000 0x1010101010001000 0x2828000000000000 0x28287c28287c2800
+            0x103c503814781000 0x60680810202c0c00 0x3048482054483400 0x1010080000000000
+            0x0810202020100800 0x2010080808102000 0x0010543854100000 0x000010107c101000
+            0x0000000000101020 0x0000007c00000000 0x0000000000101000 0x0404081010204000
+            0x38444c5464443800 0x1030101010103800 0x3844040810207c00 0x7804041804047800
+            0x081828487c080800 0x7c40407804047800 0x1820407844443800 0x7c04040810202000
+            0x3844443844443800 0x3844443c04083000 0x0010100000101000 0x0010100000101020
+            0x0408102010080400 0x00007c007c000000 0x4020100810204000 0x3844040810001000
+            0x3844545458403c00 0x3844447c44444400 0x7844447844447800 0x3844404040443800
+            0x7844444444447800 0x7c40407840407c00 0x7c40407840404000 0x3844405c44443c00
+            0x4444447c44444400 0x3810101010103800 0x1c08080808483000 0x4448506050484400
+            0x4040404040407c00 0x446c545444444400 0x446464544c4c4400 0x3844444444443800
+            0x7844447840404000 0x3844444454483400 0x7844447850484400 0x3c40403804047800
+            0x7c10101010101000 0x4444444444443800 0x4444444444281000 0x4444445454542800
+            0x4444281028444400 0x4444281010101000 0x7c04081020407c00 0x3820202020203800
+            0x4040201010080400 0x3808080808083800 0x1028440000000000 0x0000000000007c00
+            0x2010080000000000 0x000038043c443c00 0x4040784444447800 0x00003c4040403c00
+            0x04043c4444443c00 0x000038447c403800 0x0c10207820202000 0x00003c44443c0438
+            0x4040784444444400 0x1000301010103800 0x0800180808084830 0x4040485060504800
+            0x3010101010103800 0x0000685454545400 0x0000784444444400 0x0000384444443800
+            0x0000784444447840 0x00003c4444443c04 0x0000586040404000 0x00003c4038047800
+            0x2020782020201c00 0x0000444444443c00 0x0000444444281000 0x0000444454542800
+            0x0000442810284400 0x00004444443c0438 0x00007c0810207c00 0x0c10102010100c00
+            0x1010101010101000 0x6010100810106000 0x0000344828000000
+
+        ] drop let font
+
+        GLYPH_SIZE scale * let step
+        x let start
+
+        while message ?? do
+            message ?? let c
+            message 1 + let message
+
+            if c '\n' = then
+                start let x
+                y step + let y
+                continue
+            end
+
+            if c isprint? ! then '?' let c end
+
+            if c ' ' != x canvas Canvas.width ?? < && y canvas Canvas.height ?? < && then
+                font c int64 ' ' int64 - int64?? let bits
+                canvas x y bits scale color draw_glyph
+            end
+
+            x step + let x
+        end
+    end
+end
