@@ -1,0 +1,69 @@
+include "../graphics.sbpl"
+
+const WIDTH 640
+const HEIGHT 240
+const FRAME_WIDTH 16
+const FRAME_HEIGHT 10
+const FRAME_COUNT 2
+const SCALE 8
+const FISH_WIDTH FRAME_WIDTH SCALE *
+const FISH_HEIGHT FRAME_HEIGHT SCALE *
+const SPEED 140.0
+const ANIMATION_FPS 6.0
+
+func make_sheet : ptr@gfx::Canvas in
+    [
+        ".......oo..............oo......."
+        "......oooo............oooo......"
+        "o....owwwwwo.........owwwwwo...."
+        "oo..oowoooowo...oo..oowoooowo..."
+        "oooowowoo#owoo..oooowowoo#owoo.."
+        "oooowowoooowooo.oooowowoooowooo."
+        "oo..oowoooowo...oo..oowoooowo..."
+        "o....owwwwwo.........owwwwwo...."
+        "......oo...............oo......."
+        ".....oo.................oo......"
+    ] drop let rows
+
+    FRAME_WIDTH FRAME_COUNT * FRAME_HEIGHT gfx::create_canvas let sheet
+    sheet gfx::MIDNIGHT gfx::clear
+
+    for 0 FRAME_HEIGHT y do
+        for 0 FRAME_WIDTH FRAME_COUNT * x do
+            rows y + ?? x char?? let c
+            if c 'o' = then gfx::CORAL
+            elif c 'w' = then gfx::WHITE
+            else continue end let color
+
+            sheet x y color gfx::pixel
+        end
+    end
+
+    sheet
+end
+
+make_sheet let sheet
+WIDTH HEIGHT "Sprite sheet" gfx::init let canvas
+60 gfx::set_fps
+
+0.0 let time_s
+while gfx::should_close ! do
+    if gfx::KEY_ESCAPE gfx::key_pressed then break end
+
+    time_s gfx::delta_time + let time_s
+    time_s ANIMATION_FPS * int64 FRAME_COUNT % FRAME_WIDTH * let sx
+    WIDTH FISH_WIDTH - let travel
+    time_s SPEED * int64 travel 2 * % let x
+    FISH_WIDTH let width
+    if x travel > then
+        travel 2 * x - let x
+        FISH_WIDTH neg let width
+    end
+
+    canvas gfx::MIDNIGHT gfx::clear
+    canvas sheet sx 0 FRAME_WIDTH FRAME_HEIGHT x HEIGHT FISH_HEIGHT - 2 / width FISH_HEIGHT gfx::sprite_region
+    gfx::present
+end
+
+sheet gfx::destroy_canvas
+gfx::close

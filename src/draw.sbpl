@@ -223,15 +223,66 @@ namespace gfx in
         canvas cx cy rx ry color true draw_ellipse
     end
 
-    func blit canvas ptr@Canvas source ptr@Canvas x int64 y int64 : in
-        x source Canvas.width ?? canvas Canvas.width ?? clip let left right
-        y source Canvas.height ?? canvas Canvas.height ?? clip let top bottom
+    private func copy_region canvas ptr@Canvas source ptr@Canvas sx int64 sy int64 x int64 y int64 width int64 height int64 : in
+        width RGB_BYTES * let bytes
+        for 0 height row do
+            if canvas source = y sy > && then height 1 - row - let row end
+            canvas x y row + address source sx sy row + address bytes memmove
+        end
+    end
+
+    private func sample_index offset int64 size int64 target int64 : int64 in
+        if target 0 < then target neg 1 - offset - let offset end
+
+        offset float64 0.5 + size float64 * target abs float64 / int64 size 1 - min
+    end
+
+    ; Negative destination dimensions mirror the sprite about its center
+    func sprite_region canvas ptr@Canvas source ptr@Canvas sx int64 sy int64 sw int64 sh int64 x int64 y int64 width int64 height int64 : in
+        if sx 0 < sy 0 < || sw 0 <= || sh 0 <= || then return end
+        if sw source Canvas.width ?? sx - > sh source Canvas.height ?? sy - > || then return end
+
+        x width abs canvas Canvas.width ?? clip let left right
+        y height abs canvas Canvas.height ?? clip let top bottom
         if left right = top bottom = || then return end
 
-        right left - RGB_BYTES * let bytes
-        for top bottom row do
-            if canvas source = y 0 > && then bottom 1 - row top - - let row end
-            canvas left row address source left x - row y - address bytes memmove
+        if width sw = height sh = && then
+            canvas source sx left x - + sy top y - + left top right left - bottom top - copy_region
+            return
         end
+
+        if canvas source = left sx sw + < && right sx > && top sy sh + < && bottom sy > && then
+            sw sh create_canvas let snapshot
+            snapshot source sx sy 0 0 sw sh copy_region
+            canvas snapshot 0 0 sw sh x y width height sprite_region
+            snapshot destroy_canvas
+            return
+        end
+
+        for top bottom row do
+            source sx sy row y - sh height sample_index + address let src
+            canvas left row address let dest
+
+            for left right col do
+                col x - sw width sample_index let index
+                dest src index RGB_BYTES * + RGB_BYTES memcpy
+                dest RGB_BYTES + let dest
+            end
+        end
+    end
+
+    func sprite canvas ptr@Canvas source ptr@Canvas x int64 y int64 width int64 height int64 : in
+        canvas source 0 0 
+        source Canvas.width ?? 
+        source Canvas.height ?? 
+        x y width height 
+        sprite_region
+    end
+
+    func blit canvas ptr@Canvas source ptr@Canvas x int64 y int64 : in
+        canvas source x y 
+        source Canvas.width ?? 
+        source Canvas.height ?? 
+        sprite
     end
 end
