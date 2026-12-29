@@ -1,0 +1,84 @@
+include "../graphics.sbpl"
+
+7 5 gfx::create_canvas let c
+
+func check row0 string row1 string row2 string row3 string row4 string : in
+    [ row0 row1 row2 row3 row4 ] drop let rows
+    for 0 5 y do
+        for 0 7 x do
+            c x y gfx::get_pixel gfx::WHITE =
+            rows y + ?? x char?? '#' = = assert
+        end
+    end
+    c gfx::BLACK gfx::clear
+end
+
+c 3 2 0x123456 gfx::pixel
+c 3 2 gfx::get_pixel 0x123456 = assert
+c 7 0 gfx::WHITE gfx::pixel
+c -1 3 gfx::WHITE gfx::pixel
+c -1 0 gfx::get_pixel 0 = assert
+c 3 2 gfx::WHITE gfx::pixel
+"......." "......." "...#..." "......." "......." check
+
+c -1 -1 4 3 gfx::WHITE gfx::rectangle
+c 5 3 10 20 gfx::WHITE gfx::rectangle
+c 0 2 -1 1 gfx::WHITE gfx::rectangle
+"###...." "###...." "......." ".....##" ".....##" check
+
+c -1 1 6 4 gfx::WHITE gfx::rectangle_lines
+"......." "#####.." "....#.." "....#.." "#####.." check
+
+c -1000000000 2 1000000000 2 gfx::WHITE gfx::line
+c 4 4 0 0 gfx::WHITE gfx::line
+c 6 0 6 0 gfx::WHITE gfx::line
+"#.....#" ".#....." "#######" "...#..." "....#.." check
+
+c 3 4 1 0 gfx::WHITE gfx::line
+".#....." "..#...." "..#...." "...#..." "...#..." check
+
+c 1 4 3 0 5 4 gfx::WHITE gfx::triangle
+"...#..." "...##.." "..###.." "..####." ".#####." check
+
+c 5 4 3 0 1 4 gfx::WHITE gfx::triangle
+"...#..." "...##.." "..###.." "..####." ".#####." check
+
+c 0 0 6 0 3 0 gfx::WHITE gfx::triangle
+"#######" "......." "......." "......." "......." check
+
+c 1 1 4 1 1 4 gfx::WHITE gfx::triangle_lines
+"......." ".####.." ".#.#..." ".##...." ".#....." check
+
+c 3 2 2 gfx::WHITE gfx::circle_lines
+"...#..." "..#.#.." ".#...#." "..#.#.." "...#..." check
+
+c 3 2 3 2 gfx::WHITE gfx::ellipse
+"...#..." ".#####." "#######" ".#####." "...#..." check
+
+c 3 2 3 2 gfx::WHITE gfx::ellipse_lines
+"...#..." ".##.##." "#.....#" ".##.##." "...#..." check
+
+c 0 2 3 0 gfx::WHITE gfx::ellipse
+c 6 2 0 2 gfx::WHITE gfx::ellipse
+"......#" "......#" "####..#" "......#" "......#" check
+
+c -1 0 3 2 gfx::RED gfx::BLUE gfx::rectangle_gradient_h
+c 0 0 gfx::get_pixel 0x800080 = assert
+c 1 1 gfx::get_pixel gfx::BLUE = assert
+c 2 1 gfx::get_pixel gfx::BLACK = assert
+
+c 0 -1 7 3 gfx::BLACK gfx::WHITE gfx::rectangle_gradient_v
+c 0 0 gfx::get_pixel 0x808080 = assert
+c 6 1 gfx::get_pixel gfx::WHITE = assert
+c c 1 1 gfx::blit
+c 1 1 gfx::get_pixel 0x808080 = assert
+c 6 2 gfx::get_pixel gfx::WHITE = assert
+
+2 2 gfx::create_canvas let sprite
+sprite 1 1 gfx::RED gfx::pixel
+c sprite -1 -1 gfx::blit
+c 0 0 gfx::get_pixel gfx::RED = assert
+
+sprite gfx::destroy_canvas
+c gfx::destroy_canvas
+malloc_validate assert
