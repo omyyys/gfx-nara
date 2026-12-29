@@ -1,0 +1,35 @@
+include "canvas.sbpl"
+
+namespace gfx in
+    private const EINTR -4
+
+    private func write_all fd int64 data ptr@char size int64 : in
+        while size 0 > do
+            fd data size sys_write let n
+            if n EINTR = then continue end
+            n 0 > "save_ppm: write failed" assert_msg
+
+            data n + let data
+            size n - let size
+        end
+    end
+
+    func save_ppm canvas ptr@Canvas path string : in
+        canvas Canvas.width ?? let width
+        canvas Canvas.height ?? let height
+
+        declare header char 64
+        header "P6\n" strcpy
+        width header header strlen + itos10
+        header " " strcat
+        height header header strlen + itos10
+        header "\n255\n" strcat
+
+        path fopenw let fd
+        fd 0 >= "save_ppm: cannot open file" assert_msg
+
+        fd header header strlen write_all
+        fd canvas Canvas.pixels ?? width height * RGB_BYTES * write_all
+        fd sys_close 0 = "save_ppm: close failed" assert_msg
+    end
+end

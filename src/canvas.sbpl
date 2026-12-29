@@ -1,0 +1,30 @@
+include "malloc.sbpl"
+
+namespace gfx in
+    const RGB_BYTES 3
+
+    struct Canvas in
+        width int64
+        height int64
+        pixels ptr@char
+    end
+
+    func create_canvas width int64 height int64 : ptr@Canvas in
+        width 0 > height 0 > && "canvas: dimensions must be positive" assert_msg
+
+        i64::MAX sizeof@Canvas - RGB_BYTES / let limit
+        width limit height / <= "canvas: dimensions too large" assert_msg
+
+        width height * RGB_BYTES * sizeof@Canvas + 1 calloc ptr@Canvas let canvas
+        canvas NULL != "canvas: allocation failed" assert_msg
+
+        canvas Canvas.width width !!
+        canvas Canvas.height height !!
+        canvas Canvas.pixels canvas 1 + ptr@char !!
+        canvas
+    end
+
+    func destroy_canvas ptr@Canvas : in
+        free
+    end
+end

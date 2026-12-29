@@ -1,2 +1,52 @@
+include "prelude.sbpl"
+
+include "canvas.sbpl"
+
 namespace gfx in
+    private func put_rgb pixel ptr@char color int64 : in
+        pixel 0 color 16 >> char char$$
+        pixel 1 color 8 >> char char$$
+        pixel 2 color char char$$
+    end
+
+    func clear canvas ptr@Canvas color int64 : in
+        canvas Canvas.pixels ?? let pixels
+        canvas Canvas.width ?? canvas Canvas.height ?? * let count
+
+        for 0 count i do
+            pixels i RGB_BYTES * + color put_rgb
+        end
+    end
+
+    private func clipped_range center int64 radius int64 limit int64 : int64 int64 in
+        if center radius neg < center limit radius + >= || then 0 0 return end
+
+        center radius - let first
+        center radius + 1 + let last
+        if first 0 < then 0 let first end
+        if last limit > then limit let last end
+        first last
+    end
+
+    func circle canvas ptr@Canvas cx int64 cy int64 radius int64 color int64 : in
+        if radius 0 < then return end
+        radius i64::MAX <= "circle: squared radius exceeds int64" assert_msg
+
+        canvas Canvas.width ?? let width
+        cx radius width clipped_range let left right
+        if left right = then return end
+        cy radius canvas Canvas.height ?? clipped_range let top bottom
+
+        canvas Canvas.pixels ?? let pixels
+        for top bottom y do
+            pixels y width * RGB_BYTES * + let row
+            radius radius * y cy - dup * - let remaining
+
+            for left right x do
+                if x cx - dup * remaining <= then
+                    row x RGB_BYTES * + color put_rgb
+                end
+            end
+        end
+    end
 end
