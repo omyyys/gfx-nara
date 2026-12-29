@@ -1,7 +1,133 @@
 include "canvas.sbpl"
+include "buffer.sbpl"
 
 namespace gfx in
     private const EINTR -4
+
+    private const READ_SIZE 16384
+    private const BYTE_MAX 255
+    private const SAMPLE_MAX 65535
+
+    private func whitespace c char : bool in
+        c ' ' = c '\t' >= c '\r' <= && ||
+    end
+
+    private func skip_comment p string : string in
+        while p ?? 0 != p ?? '\n' != && p ?? '\r' != && do p 1 + let p end
+        p
+    end
+
+    private func skip_separators p string : string in
+        while true do
+            if p ?? '#' = then
+                p skip_comment let p
+            elif p ?? whitespace then
+                p 1 + let p
+            else
+                break
+            end
+        end
+
+        p
+    end
+
+    private func read_number p string : string int64 in
+        p skip_separators let p
+        if p ?? isdigit? ! then p -1 return end
+
+        0 let value
+        while p ?? isdigit? do
+            p ?? int64 '0' int64 - let digit
+            if value i64::MAX digit - string::DECIMAL_BASE / > then p -1 return end
+            value string::DECIMAL_BASE * digit + let value
+            p 1 + let p
+        end
+
+        if p ?? '#' = then p skip_comment let p end
+        if p ?? whitespace ! p ?? 0 != && then p -1 return end
+        p value
+    end
+
+    private func read_samples p string end_ptr string pixels string count int64 maxval int64 plain bool : bool in
+        if plain ! maxval BYTE_MAX = && then
+            pixels p count memcpy
+            true return
+        end
+
+        for 0 count i do
+            if plain then
+                p read_number let p sample
+            elif maxval BYTE_MAX > then
+                p ?? int64 8 << p 1 char?? int64 | let sample
+                p 2 + let p
+            else
+                p ?? int64 let sample
+                p 1 + let p
+            end
+
+            if sample 0 < sample maxval > || then false return end
+            pixels i sample BYTE_MAX * maxval 2 / + maxval / char char$$
+        end
+
+        if plain then p skip_separators end_ptr = else true end
+    end
+
+    private func decode_ppm data string size int64 : ptr@Canvas in
+        if size 3 < then NULL ptr@Canvas return end
+        data 1 char?? '3' = let plain
+        if data ?? 'P' != data 2 char?? whitespace ! || then NULL ptr@Canvas return end
+        if plain ! data 1 char?? '6' != && then NULL ptr@Canvas return end
+
+        data 2 + read_number let p width
+        p read_number let p height
+        p read_number let p maxval
+        if width 0 <= height 0 <= || maxval 0 <= || maxval SAMPLE_MAX > || then NULL ptr@Canvas return end
+        if p ?? whitespace ! then NULL ptr@Canvas return end
+
+        data size + let end_ptr
+        p 1 + let raster
+        if plain ! maxval BYTE_MAX > && then 2 else 1 end let bytes
+        end_ptr raster - let available
+        if width available bytes / RGB_BYTES / height / > then NULL ptr@Canvas return end
+
+        width height * RGB_BYTES * let count
+        if p ?? '\r' = raster ?? '\n' = && available count bytes * > && then
+            raster 1 + let raster
+        end
+
+        width height create_canvas let image
+        if raster end_ptr image Canvas.pixels ?? count maxval plain read_samples ! then
+            image destroy_canvas
+            NULL ptr@Canvas return
+        end
+
+        image
+    end
+
+    func load_ppm path string : ptr@Canvas in
+        path fopenr let fd
+        if fd 0 < then NULL ptr@Canvas return end
+
+        var file Buffer
+        declare chunk char READ_SIZE
+
+        while true do
+            fd chunk READ_SIZE fread let n
+            if n EINTR = then continue end
+            if n 0 < then
+                file Buffer.clear
+                break
+            end
+
+            if n 0 = then break end
+            file chunk n Buffer.append
+        end
+
+        fd sys_close drop
+        file Buffer.str file Buffer.len decode_ppm let image
+        file Buffer.free
+        image
+    end
 
     private func write_all fd int64 data ptr@char size int64 : in
         while size 0 > do
