@@ -1,0 +1,34 @@
+include "../graphics.sbpl"
+
+const TARGET_FPS 50
+
+func check_reset : in
+    gfx::delta_time 0.0 = assert
+    gfx::get_fps 0 = assert
+end
+
+check_reset
+
+for 0 2 i do
+    64 64 "Timing" gfx::init drop
+    TARGET_FPS gfx::set_fps
+    check_reset
+
+    gfx::present
+    gfx::delta_time let dt
+    dt 1.0 TARGET_FPS float64 / >= assert
+    gfx::get_fps 1.0 dt / math::roundtoi64 = assert
+
+    0 gfx::set_fps
+    gfx::delta_time dt = assert
+    dt 0.005 + let delay
+    delay sleep
+    gfx::present
+    gfx::delta_time delay >= assert
+    gfx::get_fps 1.0 gfx::delta_time / math::roundtoi64 = assert
+
+    gfx::close
+    check_reset
+end
+
+malloc_validate assert

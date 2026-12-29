@@ -1,23 +1,31 @@
 include "../graphics.sbpl"
 
-800 600 "WASD or arrows to move, drag to aim, scroll to resize" gfx::init let canvas
+const WIDTH 800
+const HEIGHT 600
+const SPEED 240.0
+
+declare fps char stdio::INT64_TEXT_SIZE
+
+WIDTH HEIGHT "WASD or arrows to move, drag to aim, scroll to resize" gfx::init let canvas
 60 gfx::set_fps
 
-400 let x
-300 let y
+WIDTH 2 / float64 let x
+HEIGHT 2 / float64 let y
 30 let radius
 gfx::TURQUOISE let color
 
 while gfx::should_close ! do
     if gfx::KEY_ESCAPE gfx::key_pressed then break end
 
-    if gfx::KEY_W gfx::key_down gfx::KEY_UP gfx::key_down || then y 4 - let y end
-    if gfx::KEY_S gfx::key_down gfx::KEY_DOWN gfx::key_down || then y 4 + let y end
-    if gfx::KEY_A gfx::key_down gfx::KEY_LEFT gfx::key_down || then x 4 - let x end
-    if gfx::KEY_D gfx::key_down gfx::KEY_RIGHT gfx::key_down || then x 4 + let x end
+    SPEED gfx::delta_time * let distance
+
+    if gfx::KEY_W gfx::key_down gfx::KEY_UP gfx::key_down || then y distance - let y end
+    if gfx::KEY_S gfx::key_down gfx::KEY_DOWN gfx::key_down || then y distance + let y end
+    if gfx::KEY_A gfx::key_down gfx::KEY_LEFT gfx::key_down || then x distance - let x end
+    if gfx::KEY_D gfx::key_down gfx::KEY_RIGHT gfx::key_down || then x distance + let x end
 
     if gfx::MOUSE_LEFT gfx::mouse_down then
-        gfx::mouse_x gfx::mouse_y let x y
+        gfx::mouse_x float64 gfx::mouse_y float64 let x y
     end
 
     if gfx::KEY_SPACE gfx::key_pressed gfx::MOUSE_RIGHT gfx::mouse_pressed || then
@@ -27,15 +35,22 @@ while gfx::should_close ! do
     radius gfx::mouse_wheel 3 * + let radius
     if radius 8 < then 8 let radius end
     if radius 120 > then 120 let radius end
-    if x radius < then radius let x end
-    if y radius < then radius let y end
-    if x 800 radius - > then 800 radius - let x end
-    if y 600 radius - > then 600 radius - let y end
 
+    radius float64 let edge
+    if x edge < then edge let x end
+    if y edge < then edge let y end
+    if x WIDTH float64 edge - > then WIDTH float64 edge - let x end
+    if y HEIGHT float64 edge - > then HEIGHT float64 edge - let y end
+
+    x math::roundtoi64 y math::roundtoi64 let cx cy
     canvas gfx::MIDNIGHT gfx::clear
-    canvas x y gfx::mouse_x gfx::mouse_y gfx::SLATE gfx::line
-    canvas x y radius color gfx::circle
+    canvas cx cy gfx::mouse_x gfx::mouse_y gfx::SLATE gfx::line
+    canvas cx cy radius color gfx::circle
     canvas gfx::mouse_x gfx::mouse_y 8 gfx::WHITE gfx::circle_lines
+
+    gfx::get_fps fps itos10
+    canvas 16 16 "FPS" 2 gfx::WHITE gfx::text
+    canvas 80 16 fps 2 gfx::TURQUOISE gfx::text
 
     gfx::present
 end

@@ -12,6 +12,8 @@ namespace gfx in
 
     private var frame_ns int64
     private var deadline int64
+    private var previous_ns int64
+    private var elapsed_ns int64
 
     private func now_ns : int64 in
         var stamp Timespec
@@ -29,13 +31,24 @@ namespace gfx in
         deadline now_ns frame_ns ?? + !!
     end
 
-    private func pace_frame : in
-        if frame_ns ?? 0 = then return end
+    func delta_time : float64 in
+        elapsed_ns ?? float64 NS_PER_SECOND float64 /
+    end
 
+    func get_fps : int64 in
+        elapsed_ns ?? let duration
+        if duration 0 = then 0 return end
+
+        NS_PER_SECOND duration 2 / + duration /
+    end
+
+    private func pace_frame : int64 in
         now_ns let now
+        if frame_ns ?? 0 = then now return end
+
         if now deadline ?? >= then
             deadline now frame_ns ?? + !!
-            return
+            now return
         end
 
         var target Timespec
@@ -48,6 +61,7 @@ namespace gfx in
         end
         result 0 = "gfx: frame wait failed" assert_msg
         deadline dup ?? frame_ns ?? + !!
+        now_ns
     end
 
     func init width int64 height int64 title string : ptr@Canvas in
@@ -58,6 +72,7 @@ namespace gfx in
         window width height title x11::open
         frame width height create_canvas !!
         closing false !!
+        previous_ns now_ns !!
         frame ??
     end
 
@@ -70,7 +85,10 @@ namespace gfx in
     func present : in
         frame ?? NULL != "gfx: no open window" assert_msg
         window frame ?? x11::present
-        pace_frame
+        pace_frame let now
+        elapsed_ns now previous_ns ?? - !!
+        previous_ns now !!
+
         x11::begin_frame
     end
 
@@ -78,6 +96,7 @@ namespace gfx in
         if frame ?? NULL = then return end
         x11::reset_input
         0 set_fps
+        elapsed_ns 0 !!
         window x11::Window.fd ?? sys_close drop
         window x11::Window.packet ?? free
         frame ?? destroy_canvas
