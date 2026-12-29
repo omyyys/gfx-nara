@@ -1,2 +1,226 @@
+include "connection.sbpl"
+include "../canvas.sbpl"
+
 namespace x11 in
+    private const CREATE_WINDOW 1
+    private const MAP_WINDOW 8
+    private const INTERN_ATOM 16
+    private const CHANGE_PROPERTY 18
+    private const CREATE_GC 55
+    private const PUT_IMAGE 72
+    private const Z_PIXMAP 2
+    private const CW_EVENT_MASK 0x800
+    private const STRUCTURE_NOTIFY 0x20000
+    private const WM_NAME 39
+    private const STRING 31
+    private const ATOM 4
+
+    struct Event in
+        kind uint8
+        format uint8
+        sequence uint16
+        window uint32
+        message_type uint32
+        data uint32
+        unused1 uint64
+        unused2 uint64
+    end
+
+    struct Window in
+        fd int64
+        id int64
+        gc int64
+        protocols int64
+        delete_window int64
+        rows int64
+        packet ptr@char
+        received int64
+        event Event
+    end
+
+    private func get16 ptr@char int64 : int64 in + ptr@uint16 ?? int64 end
+    private func get32 ptr@char int64 : int64 in + ptr@uint32 ?? int64 end
+
+    private func put16 data string offset int64 value int64 : in
+        data offset + ptr@uint16 value uint16 !!
+    end
+    private func put32 data string offset int64 value int64 : in
+        data offset + ptr@uint32 value uint32 !!
+    end
+
+    private func padded int64 : int64 in 3 + -4 & end
+
+    private func check_visual screen string limit string : in
+        screen 32 get32 let visual
+        screen 40 + let depth
+        for 0 screen 39 char?? int64 i do
+            limit depth - 8 >= "x11: missing depth" assert_msg
+            depth 2 get16 let count
+            depth 8 + let first
+            first count 24 * + let depth
+            depth limit <= "x11: truncated visuals" assert_msg
+
+            for 0 count j do
+                first j 24 * + let v
+                if v 0 get32 visual = then
+                    v 4 char?? 4 =
+                    v 8 get32 0xff0000 = &&
+                    v 12 get32 0xff00 = &&
+                    v 16 get32 0xff = && "x11: expected TrueColor RGB" assert_msg
+                    return
+                end
+            end
+        end
+        "x11: missing root visual" eputs 1 exit
+    end
+
+    private func setup w ptr@Window width int64 : int64 in
+        w Window.fd ?? let fd
+        declare prefix char 8
+        fd prefix 8 read_all "x11: no setup reply" assert_msg
+        prefix ?? 1 = "x11: connection rejected, check XAUTHORITY" assert_msg
+
+        prefix 6 get16 4 * let size
+        size 32 >= "x11: short setup" assert_msg
+        size malloc ptr@char let info
+        info NULL != "x11: allocation failed" assert_msg
+        fd info size read_all "x11: truncated setup" assert_msg
+
+        info 4 get32 let base
+        info 8 get32 let mask
+        mask 0 != "x11: no resource IDs" assert_msg
+        w Window.id base !!
+        w Window.gc base mask mask neg & | !!
+
+        info 18 get16 6 - width / let rows
+        rows 0 > "x11: image row exceeds request limit" assert_msg
+        w Window.rows rows !!
+        w Window.packet rows width * 6 + 4 * malloc ptr@char !!
+        w Window.packet ?? NULL != "x11: allocation failed" assert_msg
+
+        info 32 + info 16 get16 padded + let formats
+        info 21 char?? int64 let count
+        formats count 8 * + let screen
+        info size + let limit
+        screen 40 + limit <= info 20 char?? 0 != && "x11: missing screen" assert_msg
+
+        false let supported
+        for 0 count i do
+            formats i 8 * + let format
+            if format ?? 24 = format 1 char?? 32 = && then true let supported end
+        end
+        supported screen 38 char?? 24 = && info 22 char?? 0 = &&
+        "x11: expected a little-endian 24-bit display with 32-bit pixels" assert_msg
+        screen limit check_visual
+
+        screen 0 get32
+        info free
+    end
+
+    private func intern fd int64 name string : int64 in
+        name strlen let n
+        n 16 <= "x11: atom name too long" assert_msg
+        declare request char 24
+        request INTERN_ATOM char !!
+        request 2 n padded 8 + 4 / put16
+        request 4 n put16
+        request 8 + name n memcpy
+        fd request n padded 8 + send
+
+        declare reply char 32
+        fd reply 32 read_all "x11: missing InternAtom reply" assert_msg
+        reply ?? 1 = "x11: InternAtom failed" assert_msg
+        reply 8 get32
+    end
+
+    private func property w ptr@Window atom int64 kind int64 format int64 data ptr@any count int64 : in
+        count format * 8 / let size
+        size 16360 <= "x11: property too large" assert_msg
+        declare request char 24
+        request CHANGE_PROPERTY char !!
+        request 2 size padded 4 / 6 + put16
+        request 4 w Window.id ?? put32
+        request 8 atom put32
+        request 12 kind put32
+        request 16 format char char$$
+        request 20 count put32
+
+        w Window.fd ?? let fd
+        fd request 24 send
+        fd data size send
+        fd "\0\0\0" size padded size - send
+    end
+
+    func open w ptr@Window width int64 height int64 title string : in
+        w Window.received 0 !!
+        connect let fd
+        w Window.fd fd !!
+        w width setup let root
+        w Window.protocols fd "WM_PROTOCOLS" intern !!
+        w Window.delete_window fd "WM_DELETE_WINDOW" intern !!
+
+        declare create char 36
+        create CREATE_WINDOW char !!
+        create 2 9 put16
+        create 4 w Window.id ?? put32
+        create 8 root put32
+        create 16 width put16
+        create 18 height put16
+        create 28 CW_EVENT_MASK put32
+        create 32 STRUCTURE_NOTIFY put32
+        fd create 36 send
+
+        w WM_NAME STRING 8 title title strlen property
+        var atom uint32
+        atom w Window.delete_window ?? uint32 !!
+        w w Window.protocols ?? ATOM 32 atom 1 property
+
+        declare gc char 16
+        gc CREATE_GC char !!
+        gc 2 4 put16
+        gc 4 w Window.gc ?? put32
+        gc 8 w Window.id ?? put32
+        fd gc 16 send
+
+        declare map char 8
+        map MAP_WINDOW char !!
+        map 2 2 put16
+        map 4 w Window.id ?? put32
+        fd map 8 send
+    end
+
+    func present w ptr@Window canvas ptr@gfx::Canvas : in
+        canvas gfx::Canvas.width ?? let width
+        canvas gfx::Canvas.height ?? let height
+        canvas gfx::Canvas.pixels ?? let src
+        w Window.packet ?? let request
+        request PUT_IMAGE char !!
+        request 1 Z_PIXMAP char char$$
+        request 4 w Window.id ?? put32
+        request 8 w Window.gc ?? put32
+        request 12 width put16
+        request 16 0 put16
+        request 20 0 put32
+        request 21 24 char char$$
+
+        0 let y
+        while y height < do
+            w Window.rows ?? let rows
+            if rows height y - > then height y - let rows end
+            rows width * let count
+            request 2 count 6 + put16
+            request 14 rows put16
+            request 18 y put16
+
+            request 24 + ptr@uint32 let pixels
+            for pixels pixels count + dest do
+                src ?? int64 16 << src 1 char?? int64 8 << | src 2 char?? int64 |
+                dest swap uint32 !!
+                src gfx::RGB_BYTES + let src
+            end
+
+            w Window.fd ?? request count 6 + 4 * send
+            y rows + let y
+        end
+    end
 end

@@ -1,2 +1,139 @@
+include "net.sbpl"
+include "malloc.sbpl"
+
 namespace x11 in
+    private const AF_UNIX 1
+    private const FAMILY_LOCAL 256
+    private const FAMILY_WILD 65535
+
+    private func environment prefix string : string in
+        envp let entry
+        while entry ?? NULL != do
+            if entry ?? prefix strprefix? then entry ?? prefix strlen + return end
+            entry 1 + let entry
+        end
+        ""
+    end
+
+    private func display_number number string : in
+        "DISPLAY=" environment let display
+        if display "unix:" strprefix? then display 4 + let display end
+        display ?? ':' = "x11: expected a local DISPLAY such as :0" assert_msg
+
+        display 1 + let start
+        start let p
+        while p ?? isdigit? do p 1 + let p end
+        p start - let n
+        n 0 > n 10 <= && "x11: invalid display number" assert_msg
+        p ?? 0 = p ".0" streq? || "x11: only screen 0 is supported" assert_msg
+
+        number start n memcpy
+        number n + '\0' !!
+    end
+
+    private func open_socket number string : int64 in
+        AF_UNIX net::SOCK_STREAM net::SOCK_CLOEXEC | 0 sys_socket let fd
+        fd 0 >= "x11: cannot open socket" assert_msg
+
+        declare addr char 110
+        addr ptr@uint16 AF_UNIX uint16 !!
+        addr 2 + let path
+        path "/tmp/.X11-unix/X" strcpy
+        path number strcat
+        fd addr path strlen 3 + sys_connect 0 = "x11: cannot connect to DISPLAY" assert_msg
+        fd
+    end
+
+    func read_all fd int64 data string size int64 : bool in
+        while size 0 > do
+            fd data size sys_read let n
+            if n -4 = then continue end
+            if n 0 <= then false return end
+            data n + let data
+            size n - let size
+        end
+        true
+    end
+
+    func send fd int64 data ptr@any size int64 : in
+        fd data size net::tcp_send_all size = "x11: write failed" assert_msg
+    end
+
+    private func open_authority : int64 in
+        "XAUTHORITY=" environment let path
+        if path ?? then path fopenr return end
+
+        "HOME=" environment let home
+        declare file char 4096
+        if home ?? 0 = then -1 return end
+        if file home 4096 try_strcpy ! then -1 return end
+        if file "/.Xauthority" 4096 try_strcat ! then -1 return end
+        file fopenr
+    end
+
+    private func read_short fd int64 : int64 in
+        var value uint16
+        if fd value ptr@char 2 read_all ! then -1 return end
+        value ?? net::ntohs int64
+    end
+
+    private func read_field fd int64 data string : int64 in
+        fd read_short let n
+        if n 0 < then -1 return end
+        if fd data n read_all ! then -1 return end
+        n
+    end
+
+    private func find_cookie fd int64 number string cookie string : bool in
+        declare uts char 390
+        0 uts sys_uname = "x11: cannot read hostname" assert_msg
+        uts 65 + let host
+        declare field char 65535
+
+        while true do
+            fd read_short let family
+            if family 0 < then break end
+
+            fd field read_field let n
+            n host strlen = field host host strlen memeq? && family FAMILY_LOCAL = &&
+            family FAMILY_WILD = || let matches
+
+            fd field read_field let n
+            n number strlen = field number number strlen memeq? && n 0 = || matches && let matches
+
+            fd field read_field let n
+            n 18 = field "MIT-MAGIC-COOKIE-1" 18 memeq? && matches && let matches
+
+            if fd field read_field 16 = matches && then
+                cookie field 16 memcpy
+                true return
+            end
+        end
+        false
+    end
+
+    func connect : int64 in
+        declare number char 11
+        number display_number
+        number open_socket let fd
+
+        declare hello char 48
+        hello 'l' !!
+        hello 2 + ptr@uint16 11 uint16 !!
+        12 let size
+
+        open_authority let auth
+        if auth 0 >= then
+            if auth number hello 32 + find_cookie then
+                hello 6 + ptr@uint16 18 uint16 !!
+                hello 8 + ptr@uint16 16 uint16 !!
+                hello 12 + "MIT-MAGIC-COOKIE-1" 18 memcpy
+                48 let size
+            end
+            auth sys_close drop
+        end
+
+        fd hello size send
+        fd
+    end
 end

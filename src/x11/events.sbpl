@@ -1,2 +1,39 @@
+include "protocol.sbpl"
+
 namespace x11 in
+    private const MSG_DONTWAIT 0x40
+    private const EAGAIN -11
+    private const DESTROY_NOTIFY 17
+    private const CLIENT_MESSAGE 33
+
+    func should_close w ptr@Window : bool in
+        w Window.event let event
+        w Window.fd ?? let fd
+
+        while true do
+            w Window.received ?? let offset
+            fd event ptr@char offset + sizeof@Event offset - MSG_DONTWAIT NULL NULL sys_recvfrom let n
+            if n EAGAIN = then false return end
+            if n -4 = then continue end
+            if n 0 <= then true return end
+            if offset n + sizeof@Event < then
+                w Window.received offset n + !!
+                continue
+            end
+            w Window.received 0 !!
+
+            event Event.kind ?? int64 127 & let kind
+            if kind 0 = then
+                "x11: protocol error" eputs
+                true return
+            elif kind DESTROY_NOTIFY = then
+                true return
+            elif kind CLIENT_MESSAGE = event Event.format ?? int64 32 = && then
+                if event Event.window ?? int64 w Window.id ?? != then continue end
+                if event Event.message_type ?? int64 w Window.protocols ?? != then continue end
+                if event Event.data ?? int64 w Window.delete_window ?? = then true return end
+            end
+        end
+        true
+    end
 end

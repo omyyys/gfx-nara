@@ -1,2 +1,84 @@
+include "x11/events.sbpl"
+
 namespace gfx in
+    private var window x11::Window
+    private var frame ptr@Canvas
+    private var closing bool
+
+    private const CLOCK_MONOTONIC 1
+    private const TIMER_ABSTIME 1
+    private const NS_PER_SECOND 1000000000
+    private const EINTR -4
+
+    private var frame_ns int64
+    private var deadline int64
+
+    private func now_ns : int64 in
+        var stamp Timespec
+        CLOCK_MONOTONIC stamp sys_clock_gettime 0 = "gfx: clock read failed" assert_msg
+        stamp Timespec.tv_sec ?? NS_PER_SECOND * stamp Timespec.tv_nsec ?? +
+    end
+
+    func set_fps fps int64 : in
+        if fps 0 <= then
+            frame_ns 0 !!
+            return
+        end
+
+        frame_ns NS_PER_SECOND fps / !!
+        deadline now_ns frame_ns ?? + !!
+    end
+
+    private func pace_frame : in
+        if frame_ns ?? 0 = then return end
+
+        now_ns let now
+        if now deadline ?? >= then
+            deadline now frame_ns ?? + !!
+            return
+        end
+
+        var target Timespec
+        target Timespec.tv_sec deadline ?? NS_PER_SECOND / !!
+        target Timespec.tv_nsec deadline ?? NS_PER_SECOND % !!
+
+        EINTR let result
+        while result EINTR = do
+            CLOCK_MONOTONIC TIMER_ABSTIME target NULL sys_clock_nanosleep let result
+        end
+        result 0 = "gfx: frame wait failed" assert_msg
+        deadline dup ?? frame_ns ?? + !!
+    end
+
+    func init width int64 height int64 title string : ptr@Canvas in
+        frame ?? NULL = "gfx: window already open" assert_msg
+        width 0 > height 0 > && width 32767 <= && height 32767 <= &&
+        "gfx: invalid window dimensions" assert_msg
+
+        window width height title x11::open
+        frame width height create_canvas !!
+        closing false !!
+        frame ??
+    end
+
+    func should_close : bool in
+        if frame ?? NULL = closing ?? || then true return end
+        closing window x11::should_close !!
+        closing ??
+    end
+
+    func present : in
+        frame ?? NULL != "gfx: no open window" assert_msg
+        window frame ?? x11::present
+        pace_frame
+    end
+
+    func close : in
+        if frame ?? NULL = then return end
+        0 set_fps
+        window x11::Window.fd ?? sys_close drop
+        window x11::Window.packet ?? free
+        frame ?? destroy_canvas
+        frame NULL ptr@Canvas !!
+    end
 end
