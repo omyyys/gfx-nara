@@ -7,6 +7,43 @@ namespace gfx in
 
     const TURQUOISE 0x59d4de
     const CORAL     0xff956e
+    const GOLD      0xffda65
     const MIDNIGHT  0x141728
     const SLATE     0x454c6e
+
+    const OPAQUE 255
+    const TRANSPARENT 0xff000000
+    private const ALPHA_SHIFT 24
+    private const RGB_MASK 0xffffff
+
+    ; Store transparency in the high byte so existing RGB colors stay opaque
+    func alpha color int64 opacity int64 : int64 in
+        if opacity 0 < then 0 let opacity end
+        if opacity OPAQUE > then OPAQUE let opacity end
+
+        color RGB_MASK & OPAQUE opacity - ALPHA_SHIFT << |
+    end
+
+    func get_alpha color int64 : int64 in
+        OPAQUE color ALPHA_SHIFT >> OPAQUE & -
+    end
+
+    private func blend_channel dst int64 src int64 back int64 front int64 total int64 : int64 in
+        dst OPAQUE & back * src OPAQUE & front * + total 2 / + total /
+    end
+
+    func color_blend dst int64 src int64 : int64 in
+        src get_alpha let opacity
+        if opacity 0 = then dst return end
+        if opacity OPAQUE = dst get_alpha 0 = || then src return end
+
+        opacity OPAQUE * let front
+        dst get_alpha OPAQUE opacity - * let back
+        front back + let total
+
+        dst 16 >> src 16 >> back front total blend_channel 16 <<
+        dst 8 >> src 8 >> back front total blend_channel 8 << |
+        dst src back front total blend_channel |
+        total OPAQUE 2 / + OPAQUE / alpha
+    end
 end

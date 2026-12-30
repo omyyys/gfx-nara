@@ -26,12 +26,13 @@ func make_sheet : ptr@gfx::Canvas in
     ] drop let rows
 
     FRAME_WIDTH FRAME_COUNT * FRAME_HEIGHT gfx::create_canvas let sheet
-    sheet gfx::MIDNIGHT gfx::clear
+    sheet gfx::TRANSPARENT gfx::clear
 
     for 0 FRAME_HEIGHT y do
         for 0 FRAME_WIDTH FRAME_COUNT * x do
             rows y + ?? x char?? let c
             if c 'o' = then gfx::CORAL
+            elif c '#' = then gfx::MIDNIGHT
             elif c 'w' = then gfx::WHITE
             else continue end let color
 
@@ -60,7 +61,7 @@ while gfx::should_close ! do
         FISH_WIDTH neg let width
     end
 
-    canvas gfx::MIDNIGHT gfx::clear
+    canvas 0 0 WIDTH HEIGHT gfx::SLATE gfx::MIDNIGHT gfx::rectangle_gradient_v
     canvas sheet sx 0 FRAME_WIDTH FRAME_HEIGHT x HEIGHT FISH_HEIGHT - 2 / width FISH_HEIGHT gfx::sprite_region
     gfx::present
 end

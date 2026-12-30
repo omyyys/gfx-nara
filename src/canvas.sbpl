@@ -7,6 +7,7 @@ namespace gfx in
         width int64
         height int64
         pixels ptr@char
+        alpha ptr@char
     end
 
     func create_canvas width int64 height int64 : ptr@Canvas in
@@ -24,7 +25,9 @@ namespace gfx in
         canvas
     end
 
-    func destroy_canvas ptr@Canvas : in
-        free
+    func destroy_canvas canvas ptr@Canvas : in
+        if canvas NULL = then return end
+        canvas Canvas.alpha ?? free
+        canvas free
     end
 end
