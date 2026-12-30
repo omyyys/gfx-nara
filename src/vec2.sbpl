@@ -1,0 +1,85 @@
+include "math.sbpl"
+
+namespace gfx in
+    struct Vec2 in
+        x float64
+        y float64
+    end
+
+    func Vec2.set v ptr@Vec2 x float64 y float64 : in
+        v Vec2.x x !!
+        v Vec2.y y !!
+    end
+
+    func Vec2.parts v ptr@Vec2 : float64 float64 in
+        v Vec2.x ?? v Vec2.y ??
+    end
+
+    func Vec2.round v ptr@Vec2 : int64 int64 in
+        v Vec2.x ?? math::roundtoi64
+        v Vec2.y ?? math::roundtoi64
+    end
+
+    func Vec2.move v ptr@Vec2 dx float64 dy float64 : in
+        v Vec2.x dup ?? dx + !!
+        v Vec2.y dup ?? dy + !!
+    end
+
+    func Vec2.add a ptr@Vec2 b ptr@Vec2 result ptr@Vec2 : in
+        a Vec2.parts let ax ay
+        b Vec2.parts let bx by
+        result ax bx + ay by + Vec2.set
+    end
+
+    func Vec2.sub a ptr@Vec2 b ptr@Vec2 result ptr@Vec2 : in
+        a Vec2.parts let ax ay
+        b Vec2.parts let bx by
+        result ax bx - ay by - Vec2.set
+    end
+
+    func Vec2.scale v ptr@Vec2 factor float64 result ptr@Vec2 : in
+        v Vec2.parts let x y
+        result x factor * y factor * Vec2.set
+    end
+
+    func Vec2.add_scaled v ptr@Vec2 delta ptr@Vec2 factor float64 : in
+        delta Vec2.parts let dx dy
+        v dx factor * dy factor * Vec2.move
+    end
+
+    func Vec2.dot a ptr@Vec2 b ptr@Vec2 : float64 in
+        a Vec2.parts let ax ay
+        b Vec2.parts let bx by
+        ax bx * ay by * +
+    end
+
+    private func Vec2.rescale v ptr@Vec2 result ptr@Vec2 : float64 in
+        v Vec2.parts let x y
+        if x abs y abs > then x abs else y abs end let largest
+
+        if largest 0.0 = then
+            result 0.0 0.0 Vec2.set
+        else
+            result x largest / y largest / Vec2.set
+        end
+
+        largest
+    end
+
+    func Vec2.length v ptr@Vec2 : float64 in
+        var scaled Vec2
+        v scaled Vec2.rescale scaled scaled Vec2.dot math::sqrt *
+    end
+
+    func Vec2.normalize v ptr@Vec2 result ptr@Vec2 : in
+        if v result Vec2.rescale 0.0 = then return end
+
+        result 1.0 result result Vec2.dot math::sqrt / result Vec2.scale
+    end
+
+    func Vec2.distance a ptr@Vec2 b ptr@Vec2 : float64 in
+        var delta Vec2
+        a b delta Vec2.sub
+        delta Vec2.length
+    end
+end
