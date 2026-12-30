@@ -12,5 +12,5 @@
 __pycache__/
 
 *.ppm
-main.sbpl
+main.nara
 Makefile

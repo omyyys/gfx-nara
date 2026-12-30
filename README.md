@@ -1,2 +1,2 @@
-# gfx-sbpl
-X11 Graphics library for SBPL
+# gfx-nara
+X11 Graphics library for Nara

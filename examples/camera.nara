@@ -1,0 +1,99 @@
+include "../graphics.nara"
+
+const WIDTH 800
+const HEIGHT 500
+const TARGET_FPS 60
+const MIN_ZOOM 0.5
+const MAX_ZOOM 4.0
+const ZOOM_STEP 0.25
+const GRID 50
+const GRID_LIMIT 20
+const LINE_END 600
+const GRID_ALPHA 80
+const STATION_RADIUS 9
+const LABEL_SIZE 2
+const LABEL_GAP 16
+const LABEL_PADDING 4
+const LABEL_HEIGHT 8 LABEL_SIZE *
+const BAR_HEIGHT 48
+const PADDING 16
+
+func reset_view camera ptr@gfx::Camera2D : in
+    camera 0.0 0.0 WIDTH 2 / float64 HEIGHT 2 / float64 1.0 gfx::Camera2D.set
+end
+
+func station canvas ptr@gfx::Canvas x int64 y int64 name string : in
+    canvas x y STATION_RADIUS gfx::WHITE gfx::Canvas.circle
+    canvas x y STATION_RADIUS 2 / gfx::MIDNIGHT gfx::Canvas.circle
+
+    name LABEL_SIZE gfx::measure_text let width
+    x width 2 / - y LABEL_GAP + let left top
+
+    canvas left LABEL_PADDING - top LABEL_PADDING -
+    width LABEL_PADDING 2 * + LABEL_HEIGHT LABEL_PADDING 2 * + gfx::MIDNIGHT gfx::Canvas.rectangle
+    canvas left top name LABEL_SIZE gfx::WHITE gfx::Canvas.text
+end
+
+func draw_map canvas ptr@gfx::Canvas : in
+    GRID_LIMIT GRID * let extent
+    gfx::SLATE GRID_ALPHA gfx::alpha let grid_color
+    for GRID_LIMIT neg GRID_LIMIT 1 + i do
+        i GRID * let pos
+        canvas pos extent neg pos extent grid_color gfx::Canvas.line
+        canvas extent neg pos extent pos grid_color gfx::Canvas.line
+    end
+
+    canvas LINE_END neg 0 LINE_END 0 gfx::TURQUOISE gfx::Canvas.line
+    canvas LINE_END neg LINE_END neg LINE_END LINE_END gfx::CORAL gfx::Canvas.line
+    canvas LINE_END neg LINE_END LINE_END LINE_END neg gfx::GOLD gfx::Canvas.line
+
+    canvas -500 0 "Docks" station
+    canvas -250 0 "West End" station
+    canvas 0 0 "Central" station
+    canvas 250 0 "Market" station
+    canvas 500 0 "Harbor" station
+    canvas -150 -150 "Park" station
+    canvas 150 150 "Museum" station
+    canvas -150 150 "Bridge" station
+    canvas 150 -150 "Heights" station
+end
+
+WIDTH HEIGHT "Camera" gfx::init let canvas
+TARGET_FPS gfx::set_fps
+
+var camera gfx::Camera2D
+camera reset_view
+0.0 0.0 let last_x last_y
+
+while gfx::should_close ! do
+    if gfx::KEY_ESCAPE gfx::key_pressed then break end
+
+    gfx::mouse_x float64 gfx::mouse_y float64 let mx my
+    camera gfx::Camera2D.zoom ?? let zoom
+
+    if gfx::MOUSE_LEFT gfx::mouse_down gfx::MOUSE_LEFT gfx::mouse_pressed ! && then
+        camera last_x mx - zoom / last_y my - zoom / gfx::Camera2D.pan
+    end
+
+    mx my let last_x last_y
+
+    if gfx::mouse_wheel then
+        zoom gfx::mouse_wheel float64 ZOOM_STEP * + let zoom
+        if zoom MIN_ZOOM < then MIN_ZOOM let zoom end
+        if zoom MAX_ZOOM > then MAX_ZOOM let zoom end
+        camera mx my zoom gfx::Camera2D.zoom_at
+    end
+
+    if gfx::KEY_R gfx::key_pressed then camera reset_view end
+
+    canvas gfx::MIDNIGHT gfx::Canvas.clear
+    canvas camera gfx::Canvas.begin_camera
+    canvas draw_map
+    canvas gfx::Canvas.end_camera
+
+    canvas 0 0 WIDTH BAR_HEIGHT gfx::SLATE gfx::Canvas.rectangle
+    canvas PADDING PADDING "Drag to pan   Scroll to zoom   R to reset" LABEL_SIZE gfx::WHITE gfx::Canvas.text
+    gfx::present
+end
+
+gfx::close

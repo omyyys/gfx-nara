@@ -1,0 +1,50 @@
+include "canvas.nara"
+include "geometry.nara"
+include "colors.nara"
+
+namespace gfx in
+    ; The image is borrowed and must outlive the sprite.
+    struct Sprite in
+        image ptr@Canvas
+        source Rect
+        width int64
+        height int64
+        opacity int64
+        flip_x bool
+        flip_y bool
+    end
+
+    func Sprite.resize sprite ptr@Sprite width int64 height int64 : in
+        sprite Sprite.width width !!
+        sprite Sprite.height height !!
+    end
+
+    func Sprite.region sprite ptr@Sprite x int64 y int64 width int64 height int64 : in
+        sprite Sprite.source x y width height Rect.set
+        sprite width height Sprite.resize
+    end
+
+    func Sprite.init sprite ptr@Sprite image ptr@Canvas : in
+        image NULL != "sprite: missing image" assert_msg
+        sprite Sprite.image image !!
+        sprite 0 0 image Canvas.width ?? image Canvas.height ?? Sprite.region
+        sprite Sprite.opacity OPAQUE !!
+        sprite Sprite.flip_x false !!
+        sprite Sprite.flip_y false !!
+    end
+
+    ; Frames run left to right from the top of the sheet, starting at zero.
+    func Sprite.frame sprite ptr@Sprite index int64 : in
+        sprite Sprite.image ?? let image
+        sprite Sprite.source let region
+        region Rect.width ?? region Rect.height ?? let width height
+        if index 0 < width 0 <= || height 0 <= || then return end
+
+        image Canvas.width ?? width / let columns
+        image Canvas.height ?? height / let rows
+        if index columns rows * >= then return end
+
+        region Rect.x index columns % width * !!
+        region Rect.y index columns / height * !!
+    end
+end

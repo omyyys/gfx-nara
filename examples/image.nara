@@ -1,0 +1,26 @@
+include "../graphics.nara"
+
+if argc 2 != then
+    "Usage: image file.ppm" eputs
+    1 exit
+end
+
+argv 1 + ?? let path
+path gfx::Canvas.load_ppm let image
+if image NULL = then
+    "Could not load PPM image: " eprints path eputs
+    1 exit
+end
+
+image gfx::Canvas.width ?? image gfx::Canvas.height ?? path gfx::init let canvas
+canvas image 0 0 gfx::Canvas.blit
+image gfx::Canvas.free
+
+60 gfx::set_fps
+
+while gfx::should_close ! do
+    if gfx::KEY_ESCAPE gfx::key_pressed then break end
+    gfx::present
+end
+
+gfx::close

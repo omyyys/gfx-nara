@@ -1,0 +1,454 @@
+include "colors.nara"
+include "math.nara"
+include "canvas.nara"
+include "sprite.nara"
+
+namespace gfx in
+    private func project canvas ptr@Canvas x int64 y int64 : int64 int64 in
+        canvas Canvas.camera let camera
+        if camera Camera2D.zoom ?? 0.0 = then x y return end
+
+        camera x float64 y float64 Camera2D.world_to_screen let sx sy
+        sx math::roundtoi64 sy math::roundtoi64
+    end
+
+    private func project_bounds canvas ptr@Canvas x int64 y int64 width int64 height int64 : int64 int64 int64 int64 in
+        if canvas Canvas.camera Camera2D.zoom ?? 0.0 = then x y width height return end
+
+        canvas x y project let left top
+        canvas x width + y height + project let right bottom
+        left top right left - bottom top -
+    end
+
+    private func put_rgb pixel ptr@char color int64 : in
+        pixel 0 color 16 >> char char$$
+        pixel 1 color 8 >> char char$$
+        pixel 2 color char char$$
+    end
+
+    private func address canvas ptr@Canvas x int64 y int64 : ptr@char in
+        canvas Canvas.pixels ?? y canvas Canvas.width ?? * x + RGB_BYTES * +
+    end
+
+    private func inside canvas ptr@Canvas x int64 y int64 : bool in
+        x 0 >= x canvas Canvas.width ?? < && y 0 >= && y canvas Canvas.height ?? < &&
+    end
+
+    private func read_color canvas ptr@Canvas index int64 : int64 in
+        canvas Canvas.pixels ?? index RGB_BYTES * + let p
+        p ?? int64 16 << p 1 char?? int64 8 << | p 2 char?? int64 |
+
+        canvas Canvas.alpha ?? let values
+        if values NULL != then values index char?? int64 alpha end
+    end
+
+    private func draw_color canvas ptr@Canvas index int64 color int64 : in
+        if color get_alpha 0 = then return end
+        if color get_alpha OPAQUE != then
+            canvas index read_color color color_blend let color
+        end
+
+        canvas Canvas.pixels ?? index RGB_BYTES * + color put_rgb
+        canvas Canvas.alpha ?? let values
+        if values NULL != then values index color get_alpha char char$$ end
+    end
+
+    private func draw_pixel canvas ptr@Canvas x int64 y int64 color int64 : in
+        if canvas x y inside then canvas y canvas Canvas.width ?? * x + color draw_color end
+    end
+
+    func Canvas.pixel canvas ptr@Canvas x int64 y int64 color int64 : in
+        canvas canvas x y project color draw_pixel
+    end
+
+    func Canvas.get_pixel canvas ptr@Canvas x int64 y int64 : int64 in
+        if canvas x y inside ! then 0 return end
+        canvas y canvas Canvas.width ?? * x + read_color
+    end
+
+    private func fill_rgb pixels ptr@char count int64 color int64 : in
+        for 0 count i do
+            pixels i RGB_BYTES * + color put_rgb
+        end
+    end
+
+    private func fill canvas ptr@Canvas x int64 y int64 count int64 color int64 : in
+        y canvas Canvas.width ?? * x + let start
+        if color get_alpha 0 = then return end
+
+        if color get_alpha OPAQUE = then
+            canvas Canvas.pixels ?? start RGB_BYTES * + count color fill_rgb
+            canvas Canvas.alpha ?? let values
+            if values NULL != then values start + OPAQUE count memset end
+            return
+        end
+
+        for start start count + i do
+            canvas i color draw_color
+        end
+    end
+
+    func Canvas.clear canvas ptr@Canvas color int64 : in
+        canvas Canvas.width ?? canvas Canvas.height ?? * let count
+        canvas Canvas.pixels ?? count color fill_rgb
+
+        color get_alpha let opacity
+        if opacity OPAQUE = then
+            canvas Canvas.alpha ?? free
+            canvas Canvas.alpha NULL ptr@char !!
+        else
+            if canvas Canvas.alpha ?? NULL = then
+                count malloc ptr@char let values
+                values NULL != "canvas: alpha allocation failed" assert_msg
+                canvas Canvas.alpha values !!
+            end
+
+            canvas Canvas.alpha ?? opacity count memset
+        end
+    end
+
+    private func min a int64 b int64 : int64 in if a b < then a else b end end
+    private func max a int64 b int64 : int64 in if a b > then a else b end end
+
+    private func clip start int64 length int64 limit int64 : int64 int64 in
+        if length 0 <= start limit >= || then 0 0 return end
+        if start 0 < then
+            0 start length + 0 max limit min
+        else
+            start start length limit start - min +
+        end
+    end
+
+    private func span canvas ptr@Canvas left int64 right int64 y int64 color int64 : in
+        left 0 max let left
+        right canvas Canvas.width ?? 1 - min let right
+        if left right <= then
+            canvas left y right left - 1 + color fill
+        end
+    end
+
+    private func draw_rectangle canvas ptr@Canvas x int64 y int64 width int64 height int64 color int64 : in
+        x width canvas Canvas.width ?? clip let left right
+        if left right = then return end
+        y height canvas Canvas.height ?? clip let top bottom
+
+        for top bottom row do
+            canvas left row right left - color fill
+        end
+    end
+
+    func Canvas.rectangle canvas ptr@Canvas x int64 y int64 width int64 height int64 color int64 : in
+        canvas canvas x y width height project_bounds color draw_rectangle
+    end
+
+    private func mix_channel a int64 b int64 t float64 : int64 in
+        a 255 & let a
+        b 255 & a - float64 t * a float64 + 0.5 + int64
+    end
+
+    func color_lerp a int64 b int64 t float64 : int64 in
+        if t 0.0 <= then a return end
+        if t 1.0 >= then b return end
+
+        a 16 >> b 16 >> t mix_channel 16 <<
+        a 8 >> b 8 >> t mix_channel 8 << |
+        a b t mix_channel |
+        a get_alpha b get_alpha t mix_channel alpha
+    end
+
+    func Canvas.rectangle_gradient_v canvas ptr@Canvas x int64 y int64 width int64 height int64 first int64 last int64 : in
+        canvas x y width height project_bounds let x y width height
+        x width canvas Canvas.width ?? clip let left right
+        if left right = then return end
+        y height canvas Canvas.height ?? clip let top bottom
+        height 1 - 1 max float64 let scale
+
+        for top bottom row do
+            first last row y - float64 scale / color_lerp let color
+            canvas left row right left - color fill
+        end
+    end
+
+    func Canvas.rectangle_gradient_h canvas ptr@Canvas x int64 y int64 width int64 height int64 first int64 last int64 : in
+        canvas x y width height project_bounds let x y width height
+        x width canvas Canvas.width ?? clip let left right
+        y height canvas Canvas.height ?? clip let top bottom
+        if left right = top bottom = || then return end
+
+        width 1 - 1 max float64 let scale
+        if first get_alpha OPAQUE != last get_alpha OPAQUE != || canvas Canvas.alpha ?? NULL != || then
+            for left right col do
+                first last col x - float64 scale / color_lerp let color
+                canvas col top 1 bottom top - color draw_rectangle
+            end
+            return
+        end
+
+        canvas left top address let pixels
+        for left right col do
+            pixels col left - RGB_BYTES * +
+            first last col x - float64 scale / color_lerp put_rgb
+        end
+
+        for top 1 + bottom row do
+            canvas left row address pixels right left - RGB_BYTES * memcpy
+        end
+    end
+
+    func Canvas.rectangle_lines canvas ptr@Canvas x int64 y int64 width int64 height int64 color int64 : in
+        canvas x y width height project_bounds let x y width height
+        if width 0 <= height 0 <= || then return end
+
+        canvas x y width 1 color draw_rectangle
+        if height 1 = then return end
+        canvas x y height 1 - + width 1 color draw_rectangle
+
+        canvas x y 1 + 1 height 2 - color draw_rectangle
+        if width 1 > then canvas x width 1 - + y 1 + 1 height 2 - color draw_rectangle end
+    end
+
+    private func interpolate a int64 b int64 start int64 stop int64 pos int64 : int64 in
+        if pos start = then a return end
+        if pos stop = then b return end
+
+        b float64 a float64 - pos float64 start float64 - *
+        stop float64 start float64 - / a float64 + 0.5 + let value
+        if value 0.0 < then -1 return end
+        if value 9223372036854775808.0 >= then i64::MAX return end
+        value int64
+    end
+
+    private func draw_line canvas ptr@Canvas x0 int64 y0 int64 x1 int64 y1 int64 color int64 skip_end bool : in
+        x1 float64 x0 float64 - abs y1 float64 y0 float64 - abs < let steep
+        if steep then y0 x0 y1 x1 let x0 y0 x1 y1 end
+        x1 let endpoint
+        if x0 x1 > then x1 y1 x0 y0 let x0 y0 x1 y1 end
+
+        if steep then canvas Canvas.height ?? else canvas Canvas.width ?? end let limit
+        x0 0 max let first
+        x1 limit 1 - min let last
+
+        for first last 1 + x do
+            if skip_end x endpoint = && then continue end
+            y0 y1 x0 x1 x interpolate let y
+            if steep then canvas y x color draw_pixel else canvas x y color draw_pixel end
+        end
+    end
+
+    func Canvas.line canvas ptr@Canvas x0 int64 y0 int64 x1 int64 y1 int64 color int64 : in
+        canvas canvas x0 y0 project canvas x1 y1 project color false draw_line
+    end
+
+    private func draw_triangle canvas ptr@Canvas ax int64 ay int64 bx int64 by int64 cx int64 cy int64 color int64 outline bool : in
+        canvas ax ay project let ax ay
+        canvas bx by project let bx by
+        canvas cx cy project let cx cy
+
+        if ay by > then bx by ax ay let ax ay bx by end
+        if by cy > then cx cy bx by let bx by cx cy end
+        if ay by > then bx by ax ay let ax ay bx by end
+
+        bx float64 ax float64 - cy float64 ay float64 - *
+        cx float64 ax float64 - by float64 ay float64 - * = let degenerate
+        if degenerate then
+            if ay cy = then
+                canvas ax bx min cx min ay ax bx max cx max cy color false draw_line
+            else
+                canvas ax ay cx cy color false draw_line
+            end
+            return
+        end
+
+        if outline then
+            canvas ax ay bx by color true draw_line
+            canvas bx by cx cy color true draw_line
+            canvas cx cy ax ay color true draw_line
+            return
+        end
+
+        ay 0 max let top
+        cy canvas Canvas.height ?? 1 - min let bottom
+        for top bottom 1 + y do
+            ax cx ay cy y interpolate let a
+            if y by < by cy = || then
+                ax bx ay by y interpolate
+            else
+                bx cx by cy y interpolate
+            end let b
+            canvas a b min a b max y color span
+        end
+    end
+
+    func Canvas.triangle_lines canvas ptr@Canvas ax int64 ay int64 bx int64 by int64 cx int64 cy int64 color int64 : in
+        canvas ax ay bx by cx cy color true draw_triangle
+    end
+
+    func Canvas.triangle canvas ptr@Canvas ax int64 ay int64 bx int64 by int64 cx int64 cy int64 color int64 : in
+        canvas ax ay bx by cx cy color false draw_triangle
+    end
+
+    private func extent rx int64 ry int64 dy int64 : int64 in
+        ry ry * dy dy * - let squared
+        squared float64 math::sqrt let half
+        if rx ry != then half rx float64 * ry float64 / int64 return end
+
+        half int64 let radius
+        if radius radius * squared > then radius 1 - else radius end
+    end
+
+    private func draw_ellipse canvas ptr@Canvas cx int64 cy int64 rx int64 ry int64 color int64 outline bool : in
+        if rx 0 < ry 0 < || then return end
+        canvas Canvas.camera Camera2D.zoom ?? let zoom
+        if zoom 0.0 > then
+            canvas cx cy project let cx cy
+            rx float64 zoom * math::roundtoi64 let rx
+            ry float64 zoom * math::roundtoi64 let ry
+        end
+
+        rx 3037000499 <= ry 3037000499 <= && "ellipse: squared radius exceeds int64" assert_msg
+
+        if cx rx neg < cx canvas Canvas.width ?? rx + >= || then return end
+        if cy ry neg < cy canvas Canvas.height ?? ry + >= || then return end
+        if ry 0 = then canvas cx rx - cy rx 2 * 1 + 1 color draw_rectangle return end
+
+        cy ry - 0 max let top
+        cy ry + 1 + canvas Canvas.height ?? min let bottom
+        for top bottom y do
+            y cy - abs let dy
+            rx ry dy extent let outer
+            if outline dy ry < && then
+                rx ry dy 1 + extent 1 + outer min let inner
+                canvas cx outer - cx inner - y color span
+                if inner 0 > then canvas cx inner + cx outer + y color span end
+            else
+                canvas cx outer - cx outer + y color span
+            end
+        end
+    end
+
+    func Canvas.circle canvas ptr@Canvas cx int64 cy int64 radius int64 color int64 : in
+        canvas cx cy radius radius color false draw_ellipse
+    end
+
+    func Canvas.circle_lines canvas ptr@Canvas cx int64 cy int64 radius int64 color int64 : in
+        canvas cx cy radius radius color true draw_ellipse
+    end
+
+    func Canvas.ellipse canvas ptr@Canvas cx int64 cy int64 rx int64 ry int64 color int64 : in
+        canvas cx cy rx ry color false draw_ellipse
+    end
+
+    func Canvas.ellipse_lines canvas ptr@Canvas cx int64 cy int64 rx int64 ry int64 color int64 : in
+        canvas cx cy rx ry color true draw_ellipse
+    end
+
+    private func copy_region canvas ptr@Canvas source ptr@Canvas sx int64 sy int64 x int64 y int64 width int64 height int64 : in
+        width RGB_BYTES * let bytes
+        for 0 height row do
+            if canvas source = y sy > && then height 1 - row - let row end
+            canvas x y row + address source sx sy row + address bytes memmove
+        end
+    end
+
+    private func sample_index offset int64 size int64 target int64 : int64 in
+        if target 0 < then target neg 1 - offset - let offset end
+
+        offset float64 0.5 + size float64 * target abs float64 / int64 size 1 - min
+    end
+
+    ; Negative destination dimensions mirror the sprite about its center
+    private func draw_sprite canvas ptr@Canvas source ptr@Canvas sx int64 sy int64 sw int64 sh int64 x int64 y int64 width int64 height int64 opacity int64 : in
+        if opacity 0 <= then return end
+        if sx 0 < sy 0 < || sw 0 <= || sh 0 <= || then return end
+        if sw source Canvas.width ?? sx - > sh source Canvas.height ?? sy - > || then return end
+
+        x width abs canvas Canvas.width ?? clip let left right
+        y height abs canvas Canvas.height ?? clip let top bottom
+        if left right = top bottom = || then return end
+
+        source Canvas.alpha ?? NULL = canvas Canvas.alpha ?? NULL = && opacity OPAQUE >= && let opaque
+        if opaque width sw = && height sh = && then
+            canvas source sx left x - + sy top y - + left top right left - bottom top - copy_region
+            return
+        end
+
+        if canvas source = left sx sw + < && right sx > && top sy sh + < && bottom sy > && then
+            sw sh Canvas.new let snapshot
+            if source Canvas.alpha ?? NULL != then snapshot TRANSPARENT Canvas.clear end
+            snapshot source sx sy sw sh 0 0 sw sh OPAQUE draw_sprite
+            canvas snapshot 0 0 sw sh x y width height opacity draw_sprite
+            snapshot Canvas.free
+            return
+        end
+
+        for top bottom row do
+            sy row y - sh height sample_index + let source_y
+            if opaque ! then
+                source_y source Canvas.width ?? * sx + let start
+                row canvas Canvas.width ?? * left + let dest
+
+                for left right col do
+                    source start col x - sw width sample_index + read_color let color
+                    if opacity OPAQUE < then
+                        color color get_alpha opacity * OPAQUE 2 / + OPAQUE / alpha let color
+                    end
+
+                    canvas dest color draw_color
+                    dest 1 + let dest
+                end
+                continue
+            end
+
+            source sx source_y address let src
+            canvas left row address let dest
+
+            for left right col do
+                col x - sw width sample_index let index
+                dest src index RGB_BYTES * + RGB_BYTES memcpy
+                dest RGB_BYTES + let dest
+            end
+        end
+    end
+
+    func Sprite.draw canvas ptr@Canvas sprite ptr@Sprite x int64 y int64 : in
+        sprite Sprite.width ?? sprite Sprite.height ?? let width height
+        if width 0 <= height 0 <= || then return end
+
+        canvas x y width height project_bounds let x y width height
+        if sprite Sprite.flip_x ?? then width neg let width end
+        if sprite Sprite.flip_y ?? then height neg let height end
+
+        canvas sprite Sprite.image ?? sprite Sprite.source Rect.parts
+        x y width height sprite Sprite.opacity ?? draw_sprite
+    end
+
+    func Canvas.blit_alpha canvas ptr@Canvas source ptr@Canvas x int64 y int64 opacity int64 : in
+        source Canvas.width ?? source Canvas.height ?? let width height
+        canvas source 0 0 width height
+        canvas x y width height project_bounds opacity draw_sprite
+    end
+
+    func Canvas.blit canvas ptr@Canvas source ptr@Canvas x int64 y int64 : in
+        canvas source x y OPAQUE Canvas.blit_alpha
+    end
+
+    func Point.draw canvas ptr@Canvas p ptr@Point color int64 : in
+        canvas p Point.parts color Canvas.pixel
+    end
+
+    func Rect.draw canvas ptr@Canvas rect ptr@Rect color int64 : in
+        canvas rect Rect.parts color Canvas.rectangle
+    end
+
+    func Rect.outline canvas ptr@Canvas rect ptr@Rect color int64 : in
+        canvas rect Rect.parts color Canvas.rectangle_lines
+    end
+
+    func Circle.draw canvas ptr@Canvas ball ptr@Circle color int64 : in
+        canvas ball Circle.parts color Canvas.circle
+    end
+
+    func Circle.outline canvas ptr@Canvas ball ptr@Circle color int64 : in
+        canvas ball Circle.parts color Canvas.circle_lines
+    end
+end

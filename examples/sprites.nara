@@ -1,0 +1,74 @@
+include "../graphics.nara"
+
+const WIDTH 640
+const HEIGHT 240
+const FRAME_WIDTH 16
+const FRAME_HEIGHT 10
+const FRAME_COUNT 2
+const SCALE 8
+const FISH_WIDTH FRAME_WIDTH SCALE *
+const FISH_HEIGHT FRAME_HEIGHT SCALE *
+const SPEED 140.0
+const ANIMATION_FPS 6.0
+
+func make_sheet : ptr@gfx::Canvas in
+    [
+        ".......oo..............oo......."
+        "......oooo............oooo......"
+        "o....owwwwwo.........owwwwwo...."
+        "oo..oowoooowo...oo..oowoooowo..."
+        "oooowowoo#owoo..oooowowoo#owoo.."
+        "oooowowoooowooo.oooowowoooowooo."
+        "oo..oowoooowo...oo..oowoooowo..."
+        "o....owwwwwo.........owwwwwo...."
+        "......oo...............oo......."
+        ".....oo.................oo......"
+    ] drop let rows
+
+    FRAME_WIDTH FRAME_COUNT * FRAME_HEIGHT gfx::Canvas.new let sheet
+    sheet gfx::TRANSPARENT gfx::Canvas.clear
+
+    for 0 FRAME_HEIGHT y do
+        for 0 FRAME_WIDTH FRAME_COUNT * x do
+            rows y + ?? x char?? let c
+            if c 'o' = then gfx::CORAL
+            elif c '#' = then gfx::MIDNIGHT
+            elif c 'w' = then gfx::WHITE
+            else continue end let color
+
+            sheet x y color gfx::Canvas.pixel
+        end
+    end
+
+    sheet
+end
+
+make_sheet let sheet
+var fish gfx::Sprite
+fish sheet gfx::Sprite.init
+fish 0 0 FRAME_WIDTH FRAME_HEIGHT gfx::Sprite.region
+fish FISH_WIDTH FISH_HEIGHT gfx::Sprite.resize
+
+WIDTH HEIGHT "Sprite sheet" gfx::init let canvas
+60 gfx::set_fps
+
+0.0 let time_s
+while gfx::should_close ! do
+    if gfx::KEY_ESCAPE gfx::key_pressed then break end
+
+    time_s gfx::delta_time + let time_s
+    fish time_s ANIMATION_FPS * int64 FRAME_COUNT % gfx::Sprite.frame
+
+    WIDTH FISH_WIDTH - let travel
+    time_s SPEED * int64 travel 2 * % let x
+    x travel > let returning
+    fish gfx::Sprite.flip_x returning !!
+    if returning then travel 2 * x - let x end
+
+    canvas 0 0 WIDTH HEIGHT gfx::SLATE gfx::MIDNIGHT gfx::Canvas.rectangle_gradient_v
+    canvas fish x HEIGHT FISH_HEIGHT - 2 / gfx::Sprite.draw
+    gfx::present
+end
+
+sheet gfx::Canvas.free
+gfx::close

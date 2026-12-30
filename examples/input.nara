@@ -1,0 +1,71 @@
+include "../graphics.nara"
+
+const WIDTH 800
+const HEIGHT 600
+const SPEED 240.0
+const TARGET_FPS 60
+const INITIAL_RADIUS 30
+const MIN_RADIUS 8
+const MAX_RADIUS 120
+const RADIUS_STEP 3
+const CURSOR_RADIUS 8
+
+declare fps char stdio::INT64_TEXT_SIZE
+
+WIDTH HEIGHT "WASD or arrows to move, drag to aim, scroll to resize" gfx::init let canvas
+TARGET_FPS gfx::set_fps
+
+var position gfx::Vec2
+var direction gfx::Vec2
+
+position WIDTH 2 / float64 HEIGHT 2 / float64 gfx::Vec2.set
+INITIAL_RADIUS let radius
+gfx::TURQUOISE let color
+
+while gfx::should_close ! do
+    if gfx::KEY_ESCAPE gfx::key_pressed then break end
+
+    gfx::KEY_W gfx::key_down gfx::KEY_UP gfx::key_down || let up
+    gfx::KEY_S gfx::key_down gfx::KEY_DOWN gfx::key_down || let down
+    gfx::KEY_A gfx::key_down gfx::KEY_LEFT gfx::key_down || let left
+    gfx::KEY_D gfx::key_down gfx::KEY_RIGHT gfx::key_down || let right
+
+    direction right left - float64 down up - float64 gfx::Vec2.set
+    direction direction gfx::Vec2.normalize
+    position direction SPEED gfx::delta_time * gfx::Vec2.add_scaled
+
+    if gfx::MOUSE_LEFT gfx::mouse_down then
+        position gfx::mouse_x float64 gfx::mouse_y float64 gfx::Vec2.set
+    end
+
+    if gfx::KEY_SPACE gfx::key_pressed gfx::MOUSE_RIGHT gfx::mouse_pressed || then
+        if color gfx::TURQUOISE = then gfx::CORAL else gfx::TURQUOISE end let color
+    end
+
+    radius gfx::mouse_wheel RADIUS_STEP * + let radius
+    if radius MIN_RADIUS < then MIN_RADIUS let radius end
+    if radius MAX_RADIUS > then MAX_RADIUS let radius end
+
+    position gfx::Vec2.parts let x y
+    radius float64 let edge
+    if x edge < then edge let x end
+    if y edge < then edge let y end
+    if x WIDTH float64 edge - > then WIDTH float64 edge - let x end
+    if y HEIGHT float64 edge - > then HEIGHT float64 edge - let y end
+
+    position x y gfx::Vec2.set
+
+    position gfx::Vec2.round let cx cy
+    canvas gfx::MIDNIGHT gfx::Canvas.clear
+    canvas cx cy gfx::mouse_x gfx::mouse_y gfx::SLATE gfx::Canvas.line
+    canvas cx cy radius color gfx::Canvas.circle
+    canvas gfx::mouse_x gfx::mouse_y CURSOR_RADIUS gfx::WHITE gfx::Canvas.circle_lines
+
+    gfx::get_fps fps itos10
+    canvas 16 16 "FPS" 2 gfx::WHITE gfx::Canvas.text
+    canvas 80 16 fps 2 gfx::TURQUOISE gfx::Canvas.text
+
+    gfx::present
+end
+
+gfx::close

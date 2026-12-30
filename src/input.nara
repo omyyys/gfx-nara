@@ -1,0 +1,182 @@
+include "string.nara"
+
+namespace x11 in
+    const DOWN 1
+    const PRESSED 2
+    const RELEASED 4
+
+    declare keysyms int64 256
+    private declare keys int64 256
+    private declare buttons int64 10
+
+    var pointer_x int64
+    var pointer_y int64
+    var wheel int64
+
+    func reset_input : in
+        keysyms 0 256 sizeof(int64) * memset
+        keys 0 256 sizeof(int64) * memset
+        buttons 0 10 sizeof(int64) * memset
+        pointer_x 0 !!
+        pointer_y 0 !!
+        wheel 0 !!
+    end
+
+    func begin_frame : in
+        for keys keys 256 + state do state dup ?? DOWN & !! end
+        for buttons buttons 10 + state do state dup ?? DOWN & !! end
+        wheel 0 !!
+    end
+
+    private func update state ptr@int64 down bool : in
+        state ?? let flags
+        if flags DOWN & down = then return end
+
+        if down then
+            state flags DOWN | PRESSED | !!
+        else
+            state flags DOWN ~ & RELEASED | !!
+        end
+    end
+
+    func release_input : in
+        for keys keys 256 + state do state false update end
+        for buttons buttons 10 + state do state false update end
+    end
+
+    func key_event code int64 down bool : in
+        keys code + down update
+    end
+
+    func button_event button int64 down bool : in
+        if button 4 = button 5 = || then
+            if down then wheel dup ?? if button 4 = then 1 + else 1 - end !! end
+
+        elif button 0 > button 10 < && then
+            buttons button + down update
+        end
+    end
+
+    func key_state symbol int64 flag int64 : bool in
+        if symbol 0 = then false return end
+
+        for 0 256 code do
+            if keysyms code + ?? symbol = keys code + ?? flag & 0 != && then true return end
+        end
+
+        false
+    end
+
+    func button_state button int64 flag int64 : bool in
+        if button 0 <= button 10 >= || then false return end
+        buttons button + ?? flag & 0 !=
+    end
+end
+
+namespace gfx in
+    const KEY_A 'a' int64
+    const KEY_B 'b' int64
+    const KEY_C 'c' int64
+    const KEY_D 'd' int64
+    const KEY_E 'e' int64
+    const KEY_F 'f' int64
+    const KEY_G 'g' int64
+    const KEY_H 'h' int64
+    const KEY_I 'i' int64
+    const KEY_J 'j' int64
+    const KEY_K 'k' int64
+    const KEY_L 'l' int64
+    const KEY_M 'm' int64
+    const KEY_N 'n' int64
+    const KEY_O 'o' int64
+    const KEY_P 'p' int64
+    const KEY_Q 'q' int64
+    const KEY_R 'r' int64
+    const KEY_S 's' int64
+    const KEY_T 't' int64
+    const KEY_U 'u' int64
+    const KEY_V 'v' int64
+    const KEY_W 'w' int64
+    const KEY_X 'x' int64
+    const KEY_Y 'y' int64
+    const KEY_Z 'z' int64
+    const KEY_0 '0' int64
+    const KEY_1 '1' int64
+    const KEY_2 '2' int64
+    const KEY_3 '3' int64
+    const KEY_4 '4' int64
+    const KEY_5 '5' int64
+    const KEY_6 '6' int64
+    const KEY_7 '7' int64
+    const KEY_8 '8' int64
+    const KEY_9 '9' int64
+
+    const KEY_SPACE 0x20
+    const KEY_APOSTROPHE 0x27
+    const KEY_COMMA 0x2c
+    const KEY_MINUS 0x2d
+    const KEY_PERIOD 0x2e
+    const KEY_SLASH 0x2f
+    const KEY_SEMICOLON 0x3b
+    const KEY_EQUAL 0x3d
+    const KEY_LEFT_BRACKET 0x5b
+    const KEY_BACKSLASH 0x5c
+    const KEY_RIGHT_BRACKET 0x5d
+    const KEY_GRAVE 0x60
+    const KEY_BACKSPACE 0xff08
+    const KEY_TAB 0xff09
+    const KEY_ENTER 0xff0d
+    const KEY_ESCAPE 0xff1b
+    const KEY_HOME 0xff50
+    const KEY_LEFT 0xff51
+    const KEY_UP 0xff52
+    const KEY_RIGHT 0xff53
+    const KEY_DOWN 0xff54
+    const KEY_PAGE_UP 0xff55
+    const KEY_PAGE_DOWN 0xff56
+    const KEY_END 0xff57
+    const KEY_INSERT 0xff63
+    const KEY_DELETE 0xffff
+    const KEY_LEFT_SHIFT 0xffe1
+    const KEY_RIGHT_SHIFT 0xffe2
+    const KEY_LEFT_CONTROL 0xffe3
+    const KEY_RIGHT_CONTROL 0xffe4
+    const KEY_CAPS_LOCK 0xffe5
+    const KEY_LEFT_ALT 0xffe9
+    const KEY_RIGHT_ALT 0xffea
+    const KEY_LEFT_SUPER 0xffeb
+    const KEY_RIGHT_SUPER 0xffec
+
+    const KEY_F1 0xffbe
+    const KEY_F2 0xffbf
+    const KEY_F3 0xffc0
+    const KEY_F4 0xffc1
+    const KEY_F5 0xffc2
+    const KEY_F6 0xffc3
+    const KEY_F7 0xffc4
+    const KEY_F8 0xffc5
+    const KEY_F9 0xffc6
+    const KEY_F10 0xffc7
+    const KEY_F11 0xffc8
+    const KEY_F12 0xffc9
+
+    const MOUSE_LEFT 1
+    const MOUSE_MIDDLE 2
+    const MOUSE_RIGHT 3
+    const MOUSE_BACK 8
+    const MOUSE_FORWARD 9
+
+    func key_down int64 : bool in x11::DOWN x11::key_state end
+    func key_up int64 : bool in key_down ! end
+    func key_pressed int64 : bool in x11::PRESSED x11::key_state end
+    func key_released int64 : bool in x11::RELEASED x11::key_state end
+
+    func mouse_down int64 : bool in x11::DOWN x11::button_state end
+    func mouse_up int64 : bool in mouse_down ! end
+    func mouse_pressed int64 : bool in x11::PRESSED x11::button_state end
+    func mouse_released int64 : bool in x11::RELEASED x11::button_state end
+
+    func mouse_x : int64 in x11::pointer_x ?? end
+    func mouse_y : int64 in x11::pointer_y ?? end
+    func mouse_wheel : int64 in x11::wheel ?? end
+end

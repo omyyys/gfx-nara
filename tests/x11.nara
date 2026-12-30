@@ -1,0 +1,118 @@
+include "../graphics.nara"
+
+declare sockets int32 2
+1 net::SOCK_STREAM 0 sockets sys_socketpair 0 = assert
+sockets ?? int64 let client
+sockets 1 + ?? int64 let server
+
+var w x11::Window
+w x11::Window.fd client !!
+w x11::Window.id 1 !!
+w x11::Window.gc 2 !!
+w x11::Window.protocols 3 !!
+w x11::Window.delete_window 4 !!
+w x11::Window.rows 2 !!
+declare packet char 40
+w x11::Window.packet packet !!
+
+2 3 gfx::Canvas.new let canvas
+canvas 0x123456 gfx::Canvas.clear
+canvas 1 2 0 gfx::BLUE gfx::Canvas.circle
+w canvas x11::present
+canvas gfx::Canvas.free
+
+declare data char 72
+server data 72 x11::read_all assert
+data "\x48\x02\x0a\0" 4 memeq? assert
+data 12 + "\x02\0\x02\0\0\0\0\0\0\x18" 10 memeq? assert
+data 24 + "\x56\x34\x12\0" 4 memeq? assert
+data 40 + "\x48\x02\x08\0" 4 memeq? assert
+data 52 + "\x02\0\x01\0\0\0\x02\0" 8 memeq? assert
+data 64 + "\x56\x34\x12\0\xff\0\0\0" 8 memeq? assert
+
+w x11::should_close ! assert
+declare event char 32
+func input_event kind int64 detail int64 : in
+    event 0 kind char char$$
+    event 1 detail char char$$
+    server event 32 x11::send
+end
+
+x11::keysyms 42 + gfx::KEY_W !!
+2 42 input_event
+event 24 + ptr@int16 -3 int16 !!
+event 26 + ptr@int16 500 int16 !!
+4 1 input_event
+4 4 input_event
+5 4 input_event
+4 4 input_event
+w x11::should_close ! assert
+gfx::KEY_W gfx::key_down assert
+gfx::KEY_W gfx::key_pressed assert
+gfx::KEY_A gfx::key_up assert
+gfx::MOUSE_LEFT gfx::mouse_pressed assert
+gfx::MOUSE_LEFT gfx::mouse_down assert
+gfx::mouse_x -3 = gfx::mouse_y 500 = && assert
+gfx::mouse_wheel 2 = assert
+
+x11::begin_frame
+2 42 input_event
+4 5 input_event
+w x11::should_close ! assert
+gfx::KEY_W gfx::key_down assert
+gfx::KEY_W gfx::key_pressed ! assert
+gfx::MOUSE_LEFT gfx::mouse_pressed ! assert
+gfx::mouse_wheel -1 = assert
+
+x11::begin_frame
+3 42 input_event
+5 1 input_event
+4 3 input_event
+5 3 input_event
+w x11::should_close ! assert
+gfx::KEY_W gfx::key_released assert
+gfx::KEY_W gfx::key_up assert
+gfx::MOUSE_LEFT gfx::mouse_released assert
+gfx::MOUSE_RIGHT gfx::mouse_pressed assert
+gfx::MOUSE_RIGHT gfx::mouse_released assert
+gfx::MOUSE_RIGHT gfx::mouse_up assert
+gfx::mouse_wheel 0 = assert
+
+x11::begin_frame
+2 42 input_event
+4 1 input_event
+10 0 input_event
+w x11::should_close ! assert
+gfx::KEY_W gfx::key_pressed assert
+gfx::KEY_W gfx::key_released assert
+gfx::KEY_W gfx::key_up assert
+gfx::MOUSE_LEFT gfx::mouse_up assert
+
+x11::begin_frame
+event 0 6 char char$$
+event 24 + ptr@int16 321 int16 !!
+server event 16 x11::send
+w x11::should_close ! assert
+gfx::mouse_x -3 = assert
+server event 16 + 16 x11::send
+w x11::should_close ! assert
+gfx::mouse_x 321 = assert
+gfx::KEY_W gfx::key_released ! assert
+
+event 0 0xa1 char char$$
+event 1 32 char char$$
+event 4 1 char char$$
+event 8 3 char char$$
+event 12 5 char char$$
+server event 32 x11::send
+w x11::should_close ! assert
+
+event 12 4 char char$$
+server event 7 x11::send
+w x11::should_close ! assert
+server event 7 + 25 x11::send
+w x11::should_close assert
+
+client sys_close 0 = assert
+server sys_close 0 = assert
+malloc_validate assert
