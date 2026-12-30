@@ -71,6 +71,7 @@ namespace gfx in
 
         GLYPH_SIZE scale * let step
         x let start
+        canvas Canvas.camera Camera2D.zoom ?? 0.0 > let transformed
 
         while message ?? do
             message ?? let c
@@ -84,7 +85,8 @@ namespace gfx in
 
             if c isprint? ! then '?' let c end
 
-            if c ' ' != x canvas Canvas.width ?? < && y canvas Canvas.height ?? < && then
+            x canvas Canvas.width ?? < y canvas Canvas.height ?? < && let on_screen
+            if c ' ' != transformed on_screen || && then
                 font c int64 ' ' int64 - int64?? let bits
                 canvas x y bits scale color draw_glyph
             end

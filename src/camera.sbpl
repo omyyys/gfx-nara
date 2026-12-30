@@ -1,0 +1,55 @@
+include "assert.sbpl"
+
+namespace gfx in
+    struct Camera2D in
+        target_x float64
+        target_y float64
+        offset_x float64
+        offset_y float64
+        zoom float64
+    end
+
+    private func check_zoom zoom float64 : in
+        zoom 0.0 > zoom f64::MAX <= && "camera: zoom must be positive and finite" assert_msg
+    end
+
+    func set_camera camera ptr@Camera2D target_x float64 target_y float64 offset_x float64 offset_y float64 zoom float64 : in
+        zoom check_zoom
+
+        camera Camera2D.target_x target_x !!
+        camera Camera2D.target_y target_y !!
+        camera Camera2D.offset_x offset_x !!
+        camera Camera2D.offset_y offset_y !!
+        camera Camera2D.zoom zoom !!
+    end
+
+    func world_to_screen camera ptr@Camera2D x float64 y float64 : float64 float64 in
+        camera Camera2D.zoom ?? let zoom
+        zoom check_zoom
+
+        x camera Camera2D.target_x ?? - zoom * camera Camera2D.offset_x ?? +
+        y camera Camera2D.target_y ?? - zoom * camera Camera2D.offset_y ?? +
+    end
+
+    func screen_to_world camera ptr@Camera2D x float64 y float64 : float64 float64 in
+        camera Camera2D.zoom ?? let zoom
+        zoom check_zoom
+
+        x camera Camera2D.offset_x ?? - zoom / camera Camera2D.target_x ?? +
+        y camera Camera2D.offset_y ?? - zoom / camera Camera2D.target_y ?? +
+    end
+
+    func pan_camera camera ptr@Camera2D dx float64 dy float64 : in
+        camera Camera2D.target_x dup ?? dx + !!
+        camera Camera2D.target_y dup ?? dy + !!
+    end
+
+    func zoom_at camera ptr@Camera2D x float64 y float64 zoom float64 : in
+        zoom check_zoom
+        camera x y screen_to_world let before_x before_y
+        camera Camera2D.zoom zoom !!
+        camera x y screen_to_world let after_x after_y
+
+        camera before_x after_x - before_y after_y - pan_camera
+    end
+end

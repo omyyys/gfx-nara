@@ -3,6 +3,22 @@ include "math.sbpl"
 include "canvas.sbpl"
 
 namespace gfx in
+    private func project canvas ptr@Canvas x int64 y int64 : int64 int64 in
+        canvas Canvas.camera let camera
+        if camera Camera2D.zoom ?? 0.0 = then x y return end
+
+        camera x float64 y float64 world_to_screen let sx sy
+        sx math::roundtoi64 sy math::roundtoi64
+    end
+
+    private func project_bounds canvas ptr@Canvas x int64 y int64 width int64 height int64 : int64 int64 int64 int64 in
+        if canvas Canvas.camera Camera2D.zoom ?? 0.0 = then x y width height return end
+
+        canvas x y project let left top
+        canvas x width + y height + project let right bottom
+        left top right left - bottom top -
+    end
+
     private func put_rgb pixel ptr@char color int64 : in
         pixel 0 color 16 >> char char$$
         pixel 1 color 8 >> char char$$
@@ -36,8 +52,12 @@ namespace gfx in
         if values NULL != then values index color get_alpha char char$$ end
     end
 
-    func pixel canvas ptr@Canvas x int64 y int64 color int64 : in
+    private func draw_pixel canvas ptr@Canvas x int64 y int64 color int64 : in
         if canvas x y inside then canvas y canvas Canvas.width ?? * x + color draw_color end
+    end
+
+    func pixel canvas ptr@Canvas x int64 y int64 color int64 : in
+        canvas canvas x y project color draw_pixel
     end
 
     func get_pixel canvas ptr@Canvas x int64 y int64 : int64 in
@@ -106,7 +126,7 @@ namespace gfx in
         end
     end
 
-    func rectangle canvas ptr@Canvas x int64 y int64 width int64 height int64 color int64 : in
+    private func draw_rectangle canvas ptr@Canvas x int64 y int64 width int64 height int64 color int64 : in
         x width canvas Canvas.width ?? clip let left right
         if left right = then return end
         y height canvas Canvas.height ?? clip let top bottom
@@ -114,6 +134,10 @@ namespace gfx in
         for top bottom row do
             canvas left row right left - color fill
         end
+    end
+
+    func rectangle canvas ptr@Canvas x int64 y int64 width int64 height int64 color int64 : in
+        canvas canvas x y width height project_bounds color draw_rectangle
     end
 
     private func mix_channel a int64 b int64 t float64 : int64 in
@@ -132,6 +156,7 @@ namespace gfx in
     end
 
     func rectangle_gradient_v canvas ptr@Canvas x int64 y int64 width int64 height int64 first int64 last int64 : in
+        canvas x y width height project_bounds let x y width height
         x width canvas Canvas.width ?? clip let left right
         if left right = then return end
         y height canvas Canvas.height ?? clip let top bottom
@@ -144,6 +169,7 @@ namespace gfx in
     end
 
     func rectangle_gradient_h canvas ptr@Canvas x int64 y int64 width int64 height int64 first int64 last int64 : in
+        canvas x y width height project_bounds let x y width height
         x width canvas Canvas.width ?? clip let left right
         y height canvas Canvas.height ?? clip let top bottom
         if left right = top bottom = || then return end
@@ -152,7 +178,7 @@ namespace gfx in
         if first get_alpha OPAQUE != last get_alpha OPAQUE != || canvas Canvas.alpha ?? NULL != || then
             for left right col do
                 first last col x - float64 scale / color_lerp let color
-                canvas col top 1 bottom top - color rectangle
+                canvas col top 1 bottom top - color draw_rectangle
             end
             return
         end
@@ -169,14 +195,15 @@ namespace gfx in
     end
 
     func rectangle_lines canvas ptr@Canvas x int64 y int64 width int64 height int64 color int64 : in
+        canvas x y width height project_bounds let x y width height
         if width 0 <= height 0 <= || then return end
 
-        canvas x y width 1 color rectangle
+        canvas x y width 1 color draw_rectangle
         if height 1 = then return end
-        canvas x y height 1 - + width 1 color rectangle
+        canvas x y height 1 - + width 1 color draw_rectangle
 
-        canvas x y 1 + 1 height 2 - color rectangle
-        if width 1 > then canvas x width 1 - + y 1 + 1 height 2 - color rectangle end
+        canvas x y 1 + 1 height 2 - color draw_rectangle
+        if width 1 > then canvas x width 1 - + y 1 + 1 height 2 - color draw_rectangle end
     end
 
     private func interpolate a int64 b int64 start int64 stop int64 pos int64 : int64 in
@@ -203,15 +230,19 @@ namespace gfx in
         for first last 1 + x do
             if skip_end x endpoint = && then continue end
             y0 y1 x0 x1 x interpolate let y
-            if steep then canvas y x color pixel else canvas x y color pixel end
+            if steep then canvas y x color draw_pixel else canvas x y color draw_pixel end
         end
     end
 
     func line canvas ptr@Canvas x0 int64 y0 int64 x1 int64 y1 int64 color int64 : in
-        canvas x0 y0 x1 y1 color false draw_line
+        canvas canvas x0 y0 project canvas x1 y1 project color false draw_line
     end
 
     private func draw_triangle canvas ptr@Canvas ax int64 ay int64 bx int64 by int64 cx int64 cy int64 color int64 outline bool : in
+        canvas ax ay project let ax ay
+        canvas bx by project let bx by
+        canvas cx cy project let cx cy
+
         if ay by > then bx by ax ay let ax ay bx by end
         if by cy > then cx cy bx by let bx by cx cy end
         if ay by > then bx by ax ay let ax ay bx by end
@@ -220,9 +251,9 @@ namespace gfx in
         cx float64 ax float64 - by float64 ay float64 - * = let degenerate
         if degenerate then
             if ay cy = then
-                canvas ax bx min cx min ay ax bx max cx max cy color line
+                canvas ax bx min cx min ay ax bx max cx max cy color false draw_line
             else
-                canvas ax ay cx cy color line
+                canvas ax ay cx cy color false draw_line
             end
             return
         end
@@ -266,11 +297,18 @@ namespace gfx in
 
     private func draw_ellipse canvas ptr@Canvas cx int64 cy int64 rx int64 ry int64 color int64 outline bool : in
         if rx 0 < ry 0 < || then return end
+        canvas Canvas.camera Camera2D.zoom ?? let zoom
+        if zoom 0.0 > then
+            canvas cx cy project let cx cy
+            rx float64 zoom * math::roundtoi64 let rx
+            ry float64 zoom * math::roundtoi64 let ry
+        end
+
         rx 3037000499 <= ry 3037000499 <= && "ellipse: squared radius exceeds int64" assert_msg
 
         if cx rx neg < cx canvas Canvas.width ?? rx + >= || then return end
         if cy ry neg < cy canvas Canvas.height ?? ry + >= || then return end
-        if ry 0 = then canvas cx rx - cy rx 2 * 1 + 1 color rectangle return end
+        if ry 0 = then canvas cx rx - cy rx 2 * 1 + 1 color draw_rectangle return end
 
         cy ry - 0 max let top
         cy ry + 1 + canvas Canvas.height ?? min let bottom
@@ -318,7 +356,7 @@ namespace gfx in
     end
 
     ; Negative destination dimensions mirror the sprite about its center
-    func sprite_region_alpha canvas ptr@Canvas source ptr@Canvas sx int64 sy int64 sw int64 sh int64 x int64 y int64 width int64 height int64 opacity int64 : in
+    private func draw_sprite canvas ptr@Canvas source ptr@Canvas sx int64 sy int64 sw int64 sh int64 x int64 y int64 width int64 height int64 opacity int64 : in
         if opacity 0 <= then return end
         if sx 0 < sy 0 < || sw 0 <= || sh 0 <= || then return end
         if sw source Canvas.width ?? sx - > sh source Canvas.height ?? sy - > || then return end
@@ -336,8 +374,8 @@ namespace gfx in
         if canvas source = left sx sw + < && right sx > && top sy sh + < && bottom sy > && then
             sw sh create_canvas let snapshot
             if source Canvas.alpha ?? NULL != then snapshot TRANSPARENT clear end
-            snapshot source sx sy sw sh 0 0 sw sh OPAQUE sprite_region_alpha
-            canvas snapshot 0 0 sw sh x y width height opacity sprite_region_alpha
+            snapshot source sx sy sw sh 0 0 sw sh OPAQUE draw_sprite
+            canvas snapshot 0 0 sw sh x y width height opacity draw_sprite
             snapshot destroy_canvas
             return
         end
@@ -369,6 +407,14 @@ namespace gfx in
                 dest RGB_BYTES + let dest
             end
         end
+    end
+
+    func sprite_region_alpha canvas ptr@Canvas source ptr@Canvas sx int64 sy int64 sw int64 sh int64 x int64 y int64 width int64 height int64 opacity int64 : in
+        canvas x y width abs height abs project_bounds let x y w h
+        if width 0 < then w neg let w end
+        if height 0 < then h neg let h end
+
+        canvas source sx sy sw sh x y w h opacity draw_sprite
     end
 
     func sprite_region canvas ptr@Canvas source ptr@Canvas sx int64 sy int64 sw int64 sh int64 x int64 y int64 width int64 height int64 : in
