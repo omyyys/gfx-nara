@@ -1,58 +1,106 @@
 include "../graphics.sbpl"
 
--3 -2 -3 -2 4 3 gfx::point_in_rectangle assert
-0 0 -3 -2 4 3 gfx::point_in_rectangle assert
-1 0 -3 -2 4 3 gfx::point_in_rectangle ! assert
-0 1 -3 -2 4 3 gfx::point_in_rectangle ! assert
-0 0 0 0 0 3 gfx::point_in_rectangle ! assert
+var a gfx::Rect
+var b gfx::Rect
+var result gfx::Rect
+var ball gfx::Circle
+var other gfx::Circle
 
-3 4 0 0 5 gfx::point_in_circle assert
--4 -4 0 0 5 gfx::point_in_circle ! assert
-1 1 1 1 0 gfx::point_in_circle assert
-1 1 1 1 -1 gfx::point_in_circle ! assert
+a -3 -2 4 3 gfx::Rect.set
+a -3 -2 gfx::Rect.contains? assert
+a 0 0 gfx::Rect.contains? assert
+a 1 0 gfx::Rect.contains? ! assert
+a 0 1 gfx::Rect.contains? ! assert
+a 0 0 0 3 gfx::Rect.set
+a 0 0 gfx::Rect.contains? ! assert
 
-0 0 4 4 3 3 2 2 gfx::rectangles_collide assert
-0 0 4 4 4 0 2 2 gfx::rectangles_collide ! assert
-0 0 4 4 0 0 1 -1 gfx::rectangles_collide ! assert
--5 -5 10 10 -2 -2 1 1 gfx::rectangles_collide assert
+ball 0 0 5 gfx::Circle.set
+ball 3 4 gfx::Circle.contains? assert
+ball -4 -4 gfx::Circle.contains? ! assert
+ball 1 1 0 gfx::Circle.set
+ball 1 1 gfx::Circle.contains? assert
+ball 1 1 -1 gfx::Circle.set
+ball 1 1 gfx::Circle.contains? ! assert
 
-func check_overlap x int64 y int64 width int64 height int64 : in
+a 0 0 4 4 gfx::Rect.set
+b 3 3 2 2 gfx::Rect.set
+a b gfx::Rect.overlaps? assert
+b 4 0 2 2 gfx::Rect.set
+a b gfx::Rect.overlaps? ! assert
+b 0 0 1 -1 gfx::Rect.set
+a b gfx::Rect.overlaps? ! assert
+a -5 -5 10 10 gfx::Rect.set
+b -2 -2 1 1 gfx::Rect.set
+a b gfx::Rect.overlaps? assert
+
+func check_overlap rect ptr@gfx::Rect : in
+    rect gfx::Rect.parts let x y width height
     x 2 = y -1 = && width 2 = && height 3 = && assert
 end
 
-0 -1 4 5 2 -3 8 5 gfx::rectangle_intersection check_overlap
-2 -3 8 5 0 -1 4 5 gfx::rectangle_intersection check_overlap
-0 0 1 1 1 0 1 1 gfx::rectangle_intersection let x y w h
+a 0 -1 4 5 gfx::Rect.set
+b 2 -3 8 5 gfx::Rect.set
+a b result gfx::Rect.intersection
+result check_overlap
+b a b gfx::Rect.intersection
+b check_overlap
+
+a 0 0 1 1 gfx::Rect.set
+b 1 0 1 1 gfx::Rect.set
+a b result gfx::Rect.intersection
+result gfx::Rect.parts let x y w h
 x 0 = y 0 = && w 0 = && h 0 = && assert
 
-0 0 3 3 4 2 gfx::circles_collide assert
-0 0 3 4 4 2 gfx::circles_collide ! assert
-0 0 5 0 1 1 gfx::circles_collide assert
-0 0 5 0 0 -1 gfx::circles_collide ! assert
+ball 0 0 3 gfx::Circle.set
+other 3 4 2 gfx::Circle.set
+ball other gfx::Circle.overlaps? assert
+other 4 4 2 gfx::Circle.set
+ball other gfx::Circle.overlaps? ! assert
+ball 0 0 5 gfx::Circle.set
+other 0 1 1 gfx::Circle.set
+ball other gfx::Circle.overlaps? assert
+other 0 0 -1 gfx::Circle.set
+ball other gfx::Circle.overlaps? ! assert
 
--3 -4 5 0 0 4 4 gfx::circle_rectangle_collide assert
--4 -4 5 0 0 4 4 gfx::circle_rectangle_collide ! assert
-6 2 3 0 0 4 4 gfx::circle_rectangle_collide assert
-7 2 3 0 0 4 4 gfx::circle_rectangle_collide ! assert
-1 1 0 0 0 4 4 gfx::circle_rectangle_collide assert
-1 1 2 0 0 0 4 gfx::circle_rectangle_collide ! assert
+a 0 0 4 4 gfx::Rect.set
+ball -3 -4 5 gfx::Circle.set
+ball a gfx::Circle.overlaps_rect? assert
+ball -4 -4 5 gfx::Circle.set
+ball a gfx::Circle.overlaps_rect? ! assert
+ball 6 2 3 gfx::Circle.set
+ball a gfx::Circle.overlaps_rect? assert
+ball 7 2 3 gfx::Circle.set
+ball a gfx::Circle.overlaps_rect? ! assert
+ball 1 1 0 gfx::Circle.set
+ball a gfx::Circle.overlaps_rect? assert
+a 0 0 0 4 gfx::Rect.set
+ball 1 1 2 gfx::Circle.set
+ball a gfx::Circle.overlaps_rect? ! assert
 
-i64::MAX 0 i64::MAX 0 2 1 gfx::point_in_rectangle assert
-i64::MIN 0 i64::MAX 0 2 1 gfx::point_in_rectangle ! assert
-i64::MIN 0 1 i64::MAX 0 1 gfx::circles_collide ! assert
-0 0 3000000000 5000000000 0 2000000000 gfx::circles_collide assert
-0 0 3000000000 5000000001 0 2000000000 gfx::circles_collide ! assert
+a i64::MAX 0 2 1 gfx::Rect.set
+a i64::MAX 0 gfx::Rect.contains? assert
+a i64::MIN 0 gfx::Rect.contains? ! assert
+ball i64::MIN 0 1 gfx::Circle.set
+other i64::MAX 0 1 gfx::Circle.set
+ball other gfx::Circle.overlaps? ! assert
 
-0 0 3000000000 5000000000 1 2000000000 gfx::circles_collide ! assert
+ball 0 0 3000000000 gfx::Circle.set
+other 5000000000 0 2000000000 gfx::Circle.set
+ball other gfx::Circle.overlaps? assert
+other 1 0 gfx::Circle.move
+ball other gfx::Circle.overlaps? ! assert
+other -1 1 gfx::Circle.move
+ball other gfx::Circle.overlaps? ! assert
 
-11 11 gfx::create_canvas let c
-c 5 5 5 gfx::WHITE gfx::circle
+11 11 gfx::Canvas.new let c
+ball 5 5 5 gfx::Circle.set
+c ball gfx::WHITE gfx::Circle.draw
 for 0 11 row do
     for 0 11 col do
-        c col row gfx::get_pixel gfx::WHITE =
-        col row 5 5 5 gfx::point_in_circle = assert
+        c col row gfx::Canvas.get_pixel gfx::WHITE =
+        ball col row gfx::Circle.contains? = assert
     end
 end
 
-c gfx::destroy_canvas
+c gfx::Canvas.free
 malloc_validate assert

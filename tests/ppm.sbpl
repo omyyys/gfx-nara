@@ -7,7 +7,7 @@ func load_bytes data string size int64 : ptr@gfx::Canvas in
     fd 0 >= assert
     fd data size sys_write size = assert
     fd sys_close 0 = assert
-    PATH gfx::load_ppm
+    PATH gfx::Canvas.load_ppm
 end
 
 func load_string data string : ptr@gfx::Canvas in
@@ -18,7 +18,7 @@ func reject string : in
     load_string NULL = assert
 end
 
-"" gfx::load_ppm NULL = assert
+"" gfx::Canvas.load_ppm NULL = assert
 "" reject
 "P5\n1 1\n255\nabc" reject
 "P6\n0 1\n255\nabc" reject
@@ -39,38 +39,38 @@ end
 image NULL != assert
 image gfx::Canvas.width ?? 2 = assert
 image gfx::Canvas.height ?? 1 = assert
-image 0 0 gfx::get_pixel 0xff8000 = assert
-image 1 0 gfx::get_pixel gfx::BLUE = assert
-image gfx::destroy_canvas
+image 0 0 gfx::Canvas.get_pixel 0xff8000 = assert
+image 1 0 gfx::Canvas.get_pixel gfx::BLUE = assert
+image gfx::Canvas.free
 
 "P6\r\n1 1\r\n255\r\n\n# " load_string let image
 image NULL != assert
-image 0 0 gfx::get_pixel 0x0a2320 = assert
-image gfx::destroy_canvas
+image 0 0 gfx::Canvas.get_pixel 0x0a2320 = assert
+image gfx::Canvas.free
 
 "P6\n1 1\n10# max\n\x05\x0a\x05" load_string let image
 image NULL != assert
-image 0 0 gfx::get_pixel 0x80ff80 = assert
-image gfx::destroy_canvas
+image 0 0 gfx::Canvas.get_pixel 0x80ff80 = assert
+image gfx::Canvas.free
 
 const HEADER "P6\n1 1\n65535\n"
 "P6\n1 1\n65535\n\xff\xff\x80\0\0\0" HEADER strlen gfx::RGB_BYTES 2 * + load_bytes let image
 image NULL != assert
-image 0 0 gfx::get_pixel 0xff8000 = assert
-image gfx::destroy_canvas
+image 0 0 gfx::Canvas.get_pixel 0xff8000 = assert
+image gfx::Canvas.free
 
-100 80 gfx::create_canvas let source
-source gfx::MIDNIGHT gfx::clear
-source 99 79 gfx::CORAL gfx::pixel
-source PATH gfx::save_ppm
+100 80 gfx::Canvas.new let source
+source gfx::MIDNIGHT gfx::Canvas.clear
+source 99 79 gfx::CORAL gfx::Canvas.pixel
+source PATH gfx::Canvas.save_ppm
 
-PATH gfx::load_ppm let image
+PATH gfx::Canvas.load_ppm let image
 image NULL != assert
 image gfx::Canvas.pixels ?? source gfx::Canvas.pixels ?? 100 80 * gfx::RGB_BYTES * memeq? assert
 
-source image -99 -79 gfx::blit
-source 0 0 gfx::get_pixel gfx::CORAL = assert
+source image -99 -79 gfx::Canvas.blit
+source 0 0 gfx::Canvas.get_pixel gfx::CORAL = assert
 
-image gfx::destroy_canvas
-source gfx::destroy_canvas
+image gfx::Canvas.free
+source gfx::Canvas.free
 malloc_validate assert

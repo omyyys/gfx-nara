@@ -19,8 +19,14 @@ const LABEL_SIZE 2
 const LABEL_HEIGHT 8 LABEL_SIZE *
 const MARGIN 24
 
-define BOX BOX_X BOX_Y BOX_WIDTH BOX_HEIGHT
-define BALL BALL_X BALL_Y BALL_RADIUS
+var box gfx::Rect
+var ball gfx::Circle
+var cursor_box gfx::Rect
+var cursor_ball gfx::Circle
+var overlap gfx::Rect
+
+box BOX_X BOX_Y BOX_WIDTH BOX_HEIGHT gfx::Rect.set
+ball BALL_X BALL_Y BALL_RADIUS gfx::Circle.set
 
 func target_color hit bool : int64 in
     if hit then gfx::CORAL else gfx::TURQUOISE end
@@ -36,36 +42,38 @@ while gfx::should_close ! do
     if gfx::MOUSE_LEFT gfx::mouse_pressed then square ! let square end
 
     gfx::mouse_x gfx::mouse_y let cx cy
-    cx RADIUS - cy RADIUS - let x y
 
     if square then
-        x y SIZE SIZE BOX gfx::rectangles_collide
-        BALL x y SIZE SIZE gfx::circle_rectangle_collide
+        cursor_box cx RADIUS - cy RADIUS - SIZE SIZE gfx::Rect.set
+        cursor_box box gfx::Rect.overlaps?
+        ball cursor_box gfx::Circle.overlaps_rect?
     else
-        cx cy RADIUS BOX gfx::circle_rectangle_collide
-        cx cy RADIUS BALL gfx::circles_collide
+        cursor_ball cx cy RADIUS gfx::Circle.set
+        cursor_ball box gfx::Circle.overlaps_rect?
+        cursor_ball ball gfx::Circle.overlaps?
     end let box_hit ball_hit
 
-    canvas gfx::MIDNIGHT gfx::clear
-    canvas MARGIN MARGIN "Move mouse   Click to switch shape" LABEL_SIZE gfx::WHITE gfx::text
+    canvas gfx::MIDNIGHT gfx::Canvas.clear
+    canvas MARGIN MARGIN "Move mouse   Click to switch shape" LABEL_SIZE gfx::WHITE gfx::Canvas.text
 
-    canvas BOX box_hit target_color FILL_ALPHA gfx::alpha gfx::rectangle
-    canvas BOX box_hit target_color gfx::rectangle_lines
-    canvas BALL ball_hit target_color FILL_ALPHA gfx::alpha gfx::circle
-    canvas BALL ball_hit target_color gfx::circle_lines
+    canvas box box_hit target_color FILL_ALPHA gfx::alpha gfx::Rect.draw
+    canvas box box_hit target_color gfx::Rect.outline
+    canvas ball ball_hit target_color FILL_ALPHA gfx::alpha gfx::Circle.draw
+    canvas ball ball_hit target_color gfx::Circle.outline
 
     if square then
-        canvas x y SIZE SIZE gfx::GOLD FILL_ALPHA gfx::alpha gfx::rectangle
-        canvas x y SIZE SIZE BOX gfx::rectangle_intersection gfx::GOLD gfx::rectangle
-        canvas x y SIZE SIZE gfx::GOLD gfx::rectangle_lines
+        cursor_box box overlap gfx::Rect.intersection
+        canvas cursor_box gfx::GOLD FILL_ALPHA gfx::alpha gfx::Rect.draw
+        canvas overlap gfx::GOLD gfx::Rect.draw
+        canvas cursor_box gfx::GOLD gfx::Rect.outline
     else
-        canvas cx cy RADIUS gfx::GOLD FILL_ALPHA gfx::alpha gfx::circle
-        canvas cx cy RADIUS gfx::GOLD gfx::circle_lines
+        canvas cursor_ball gfx::GOLD FILL_ALPHA gfx::alpha gfx::Circle.draw
+        canvas cursor_ball gfx::GOLD gfx::Circle.outline
     end
 
     canvas MARGIN HEIGHT MARGIN - LABEL_HEIGHT -
     if box_hit ball_hit || then "Collision" LABEL_SIZE gfx::CORAL
-    else "Clear" LABEL_SIZE gfx::TURQUOISE end gfx::text
+    else "Clear" LABEL_SIZE gfx::TURQUOISE end gfx::Canvas.text
 
     gfx::present
 end

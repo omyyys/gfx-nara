@@ -2,78 +2,111 @@ include "../graphics.sbpl"
 
 func paint canvas ptr@gfx::Canvas y int64 row string : in
     for 0 row strlen x do
-        canvas x y row x char?? int64 gfx::pixel
+        canvas x y row x char?? int64 gfx::Canvas.pixel
     end
 end
 
 func check canvas ptr@gfx::Canvas y int64 row string : in
     for 0 row strlen x do
-        canvas x y gfx::get_pixel row x char?? int64 = assert
+        canvas x y gfx::Canvas.get_pixel row x char?? int64 = assert
     end
 end
 
-3 2 gfx::create_canvas let image
+3 2 gfx::Canvas.new let image
 image 0 "ABC" paint
 image 1 "DEF" paint
 
-6 4 gfx::create_canvas let c
-c image 0 0 6 4 gfx::sprite
+6 4 gfx::Canvas.new let c
+
+var sprite gfx::Sprite
+sprite image gfx::Sprite.init
+sprite 6 4 gfx::Sprite.resize
+c sprite 0 0 gfx::Sprite.draw
 c 0 "AABBCC" check
 c 1 "AABBCC" check
 c 2 "DDEEFF" check
 c 3 "DDEEFF" check
 
-c image 0 0 -6 2 gfx::sprite
+sprite 6 2 gfx::Sprite.resize
+sprite gfx::Sprite.flip_x true !!
+c sprite 0 0 gfx::Sprite.draw
 c 0 "CCBBAA" check
 c 1 "FFEEDD" check
 
-c image 0 2 6 -2 gfx::sprite
+sprite gfx::Sprite.flip_x false !!
+sprite gfx::Sprite.flip_y true !!
+c sprite 0 2 gfx::Sprite.draw
 c 2 "DDEEFF" check
 c 3 "AABBCC" check
 
-c '.' int64 gfx::clear
-c image 1 0 2 2 1 1 -4 -2 gfx::sprite_region
+c '.' int64 gfx::Canvas.clear
+sprite 1 0 2 2 gfx::Sprite.region
+sprite 4 2 gfx::Sprite.resize
+sprite gfx::Sprite.flip_x true !!
+c sprite 1 1 gfx::Sprite.draw
 c 0 "......" check
 c 1 ".FFEE." check
 c 2 ".CCBB." check
 c 3 "......" check
 
-c image -1 -1 6 4 gfx::sprite
+sprite image gfx::Sprite.init
+sprite 6 4 gfx::Sprite.resize
+c sprite -1 -1 gfx::Sprite.draw
 c 0 "ABBCC." check
 c 1 "DEEFF." check
 c 2 "DEEFF." check
 
-c image 0 1 3 1 4 3 -3 1 gfx::sprite_region
+sprite 0 1 3 1 gfx::Sprite.region
+sprite gfx::Sprite.flip_x true !!
+c sprite 4 3 gfx::Sprite.draw
 c 3 "....FE" check
 
-c image 0 0 2 2 gfx::sprite
+sprite image gfx::Sprite.init
+sprite 2 2 gfx::Sprite.resize
+c sprite 0 0 gfx::Sprite.draw
 c 0 "ACBCC." check
 c 1 "DFEFF." check
 
-c image 1 1 2 1 -1 1 2 1 gfx::sprite_region
+sprite 1 1 2 1 gfx::Sprite.region
+c sprite -1 1 gfx::Sprite.draw
 c 1 "FFEFF." check
 
-c image -1 0 2 1 0 0 2 1 gfx::sprite_region
-c image 2 0 2 2 0 0 2 2 gfx::sprite_region
-c image 0 0 0 2 gfx::sprite
-c image 0 0 2 0 gfx::sprite
+sprite -1 0 2 1 gfx::Sprite.region
+c sprite 0 0 gfx::Sprite.draw
+sprite 2 0 2 2 gfx::Sprite.region
+c sprite 0 0 gfx::Sprite.draw
+sprite image gfx::Sprite.init
+sprite 0 2 gfx::Sprite.resize
+c sprite 0 0 gfx::Sprite.draw
+sprite 2 0 gfx::Sprite.resize
+c sprite 0 0 gfx::Sprite.draw
 c 0 "ACBCC." check
 
-image image 0 0 -3 -2 gfx::sprite
+sprite 3 2 gfx::Sprite.resize
+sprite gfx::Sprite.flip_x true !!
+sprite gfx::Sprite.flip_y true !!
+image sprite 0 0 gfx::Sprite.draw
 image 0 "FED" check
 image 1 "CBA" check
 
-image image 0 0 2 1 1 0 2 1 gfx::sprite_region
+sprite image gfx::Sprite.init
+sprite 0 0 2 1 gfx::Sprite.region
+image sprite 1 0 gfx::Sprite.draw
 image 0 "FFE" check
 
-c image 0 0 5 2 gfx::sprite
+sprite image gfx::Sprite.init
+sprite 5 2 gfx::Sprite.resize
+c sprite 0 0 gfx::Sprite.draw
 c 0 "FFFEE." check
 c 1 "CCBAA." check
 
-c 0 0 gfx::TURQUOISE gfx::pixel
-c c 0 0 1 1 4 2 4 4 gfx::sprite_region
-c 5 3 gfx::get_pixel gfx::TURQUOISE = assert
+c 0 0 gfx::TURQUOISE gfx::Canvas.pixel
+sprite c gfx::Sprite.init
+sprite 0 0 1 1 gfx::Sprite.region
+sprite 4 4 gfx::Sprite.resize
+c sprite 4 2 gfx::Sprite.draw
+c 5 3 gfx::Canvas.get_pixel gfx::TURQUOISE = assert
 
-image gfx::destroy_canvas
-c gfx::destroy_canvas
+image gfx::Canvas.free
+c gfx::Canvas.free
 malloc_validate assert

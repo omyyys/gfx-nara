@@ -15,11 +15,11 @@ w x11::Window.rows 2 !!
 declare packet char 40
 w x11::Window.packet packet !!
 
-2 3 gfx::create_canvas let canvas
-canvas 0x123456 gfx::clear
-canvas 1 2 0 gfx::BLUE gfx::circle
+2 3 gfx::Canvas.new let canvas
+canvas 0x123456 gfx::Canvas.clear
+canvas 1 2 0 gfx::BLUE gfx::Canvas.circle
 w canvas x11::present
-canvas gfx::destroy_canvas
+canvas gfx::Canvas.free
 
 declare data char 72
 server data 72 x11::read_all assert

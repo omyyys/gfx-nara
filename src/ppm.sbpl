@@ -95,16 +95,16 @@ namespace gfx in
             raster 1 + let raster
         end
 
-        width height create_canvas let image
+        width height Canvas.new let image
         if raster end_ptr image Canvas.pixels ?? count maxval plain read_samples ! then
-            image destroy_canvas
+            image Canvas.free
             NULL ptr@Canvas return
         end
 
         image
     end
 
-    func load_ppm path string : ptr@Canvas in
+    func Canvas.load_ppm path string : ptr@Canvas in
         path fopenr let fd
         if fd 0 < then NULL ptr@Canvas return end
 
@@ -140,7 +140,7 @@ namespace gfx in
         end
     end
 
-    func save_ppm canvas ptr@Canvas path string : in
+    func Canvas.save_ppm canvas ptr@Canvas path string : in
         canvas Canvas.width ?? let width
         canvas Canvas.height ?? let height
 

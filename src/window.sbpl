@@ -70,7 +70,7 @@ namespace gfx in
         "gfx: invalid window dimensions" assert_msg
 
         window width height title x11::open
-        frame width height create_canvas !!
+        frame width height Canvas.new !!
         closing false !!
         previous_ns now_ns !!
         frame ??
@@ -99,7 +99,7 @@ namespace gfx in
         elapsed_ns 0 !!
         window x11::Window.fd ?? sys_close drop
         window x11::Window.packet ?? free
-        frame ?? destroy_canvas
+        frame ?? Canvas.free
         frame NULL ptr@Canvas !!
     end
 end

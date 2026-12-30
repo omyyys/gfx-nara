@@ -8,11 +8,11 @@ const OPACITY_STEP 15
 WIDTH HEIGHT "Alpha blending" gfx::init let canvas
 60 gfx::set_fps
 
-WIDTH HEIGHT gfx::create_canvas let background
-background gfx::MIDNIGHT gfx::clear
-background 260 168 RADIUS gfx::TURQUOISE gfx::circle
-background 380 168 RADIUS gfx::CORAL 160 gfx::alpha gfx::circle
-background 32 352 "Drag to move   Scroll for opacity" 2 gfx::WHITE gfx::text
+WIDTH HEIGHT gfx::Canvas.new let background
+background gfx::MIDNIGHT gfx::Canvas.clear
+background 260 168 RADIUS gfx::TURQUOISE gfx::Canvas.circle
+background 380 168 RADIUS gfx::CORAL 160 gfx::alpha gfx::Canvas.circle
+background 32 352 "Drag to move   Scroll for opacity" 2 gfx::WHITE gfx::Canvas.text
 
 320 let x
 248 let y
@@ -29,11 +29,11 @@ while gfx::should_close ! do
     if opacity 0 < then 0 let opacity end
     if opacity gfx::OPAQUE > then gfx::OPAQUE let opacity end
 
-    canvas background 0 0 gfx::blit
-    canvas x y RADIUS gfx::GOLD opacity gfx::alpha gfx::circle
-    canvas x y RADIUS gfx::WHITE 96 gfx::alpha gfx::circle_lines
+    canvas background 0 0 gfx::Canvas.blit
+    canvas x y RADIUS gfx::GOLD opacity gfx::alpha gfx::Canvas.circle
+    canvas x y RADIUS gfx::WHITE 96 gfx::alpha gfx::Canvas.circle_lines
     gfx::present
 end
 
-background gfx::destroy_canvas
+background gfx::Canvas.free
 gfx::close

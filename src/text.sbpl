@@ -29,7 +29,7 @@ namespace gfx in
         for 0 GLYPH_SIZE row do
             for 0 GLYPH_SIZE col do
                 if bits FIRST_PIXEL & then
-                    canvas x col scale * + y row scale * + scale scale color rectangle
+                    canvas x col scale * + y row scale * + scale scale color Canvas.rectangle
                 end
 
                 bits 1 << let bits
@@ -37,7 +37,7 @@ namespace gfx in
         end
     end
 
-    func text canvas ptr@Canvas x int64 y int64 message string scale int64 color int64 : in
+    func Canvas.text canvas ptr@Canvas x int64 y int64 message string scale int64 color int64 : in
         if scale 0 <= then return end
 
         ; ASCII space through ~, one byte per row, top left pixel first.

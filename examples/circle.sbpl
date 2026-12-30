@@ -1,9 +1,9 @@
 include "../graphics.sbpl"
 
-800 600 gfx::create_canvas let canvas
+800 600 gfx::Canvas.new let canvas
 
-canvas gfx::BLACK gfx::clear
-canvas 400 300 100 gfx::RED gfx::circle
+canvas gfx::BLACK gfx::Canvas.clear
+canvas 400 300 100 gfx::RED gfx::Canvas.circle
 
-canvas "output.ppm" gfx::save_ppm
-canvas gfx::destroy_canvas
+canvas "output.ppm" gfx::Canvas.save_ppm
+canvas gfx::Canvas.free

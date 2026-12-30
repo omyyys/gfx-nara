@@ -10,39 +10,39 @@ include "../graphics.sbpl"
 const INK 0x123456
 const PAPER gfx::CORAL
 
-8 8 gfx::create_canvas let c
-c PAPER gfx::clear
-c 0 0 "A" 1 INK gfx::text
-c 0 0 " " 1 gfx::WHITE gfx::text
-c 0 0 "A" 0 gfx::WHITE gfx::text
-c 0 0 "A" -1 gfx::WHITE gfx::text
+8 8 gfx::Canvas.new let c
+c PAPER gfx::Canvas.clear
+c 0 0 "A" 1 INK gfx::Canvas.text
+c 0 0 " " 1 gfx::WHITE gfx::Canvas.text
+c 0 0 "A" 0 gfx::WHITE gfx::Canvas.text
+c 0 0 "A" -1 gfx::WHITE gfx::Canvas.text
 
 [ "..###..." ".#...#.." ".#...#.." ".#####.." ".#...#.." ".#...#.." ".#...#.." "........" ] drop let rows
 
 for 0 8 y do
     for 0 8 x do
-        c x y gfx::get_pixel
+        c x y gfx::Canvas.get_pixel
         if rows y + ?? x char?? '#' = then INK else PAPER end = assert
     end
 end
 
-c PAPER gfx::clear
-c -19 -17 "X\n A" 2 INK gfx::text
+c PAPER gfx::Canvas.clear
+c -19 -17 "X\n A" 2 INK gfx::Canvas.text
 
 for 0 8 y do
     for 0 8 x do
-        c x y gfx::get_pixel
+        c x y gfx::Canvas.get_pixel
         if rows y 1 + 2 / + ?? x 3 + 2 / char?? '#' = then INK else PAPER end = assert
     end
 end
 
-c PAPER gfx::clear
-c 0 0 "\xff" 1 INK gfx::text
-c 2 0 gfx::get_pixel INK = assert
-c 0 0 "?" 1 PAPER gfx::text
-c 2 0 gfx::get_pixel PAPER = assert
-c 0 0 "~" 1 INK gfx::text
-c 2 2 gfx::get_pixel INK = assert
+c PAPER gfx::Canvas.clear
+c 0 0 "\xff" 1 INK gfx::Canvas.text
+c 2 0 gfx::Canvas.get_pixel INK = assert
+c 0 0 "?" 1 PAPER gfx::Canvas.text
+c 2 0 gfx::Canvas.get_pixel PAPER = assert
+c 0 0 "~" 1 INK gfx::Canvas.text
+c 2 2 gfx::Canvas.get_pixel INK = assert
 
-c gfx::destroy_canvas
+c gfx::Canvas.free
 malloc_validate assert

@@ -12,18 +12,18 @@ namespace gfx in
         camera Camera2D
     end
 
-    func begin_camera canvas ptr@Canvas camera ptr@Camera2D : in
+    func Canvas.begin_camera canvas ptr@Canvas camera ptr@Camera2D : in
         canvas Canvas.camera Camera2D.zoom ?? 0.0 = "camera: already active" assert_msg
         camera Camera2D.zoom ?? 0.0 > "camera: uninitialized" assert_msg
 
         canvas Canvas.camera camera sizeof@Camera2D memcpy
     end
 
-    func end_camera canvas ptr@Canvas : in
+    func Canvas.end_camera canvas ptr@Canvas : in
         canvas Canvas.camera Camera2D.zoom 0.0 !!
     end
 
-    func create_canvas width int64 height int64 : ptr@Canvas in
+    func Canvas.new width int64 height int64 : ptr@Canvas in
         width 0 > height 0 > && "canvas: dimensions must be positive" assert_msg
 
         i64::MAX sizeof@Canvas - RGB_BYTES / let limit
@@ -38,7 +38,7 @@ namespace gfx in
         canvas
     end
 
-    func destroy_canvas canvas ptr@Canvas : in
+    func Canvas.free canvas ptr@Canvas : in
         if canvas NULL = then return end
         canvas Canvas.alpha ?? free
         canvas free

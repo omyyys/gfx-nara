@@ -3,8 +3,8 @@ include "../graphics.sbpl"
 800 600 "SBPL circle" gfx::init let canvas
 60 gfx::set_fps
 
-canvas gfx::BLACK gfx::clear
-canvas 400 300 100 gfx::RED gfx::circle
+canvas gfx::BLACK gfx::Canvas.clear
+canvas 400 300 100 gfx::RED gfx::Canvas.circle
 
 while gfx::should_close ! do
     gfx::present

@@ -1,80 +1,85 @@
 include "../graphics.sbpl"
 
 var camera gfx::Camera2D
-camera -1.5 2.5 8.0 6.0 2.0 gfx::set_camera
-camera 1.0 -0.5 gfx::world_to_screen let sx sy
+camera -1.5 2.5 8.0 6.0 2.0 gfx::Camera2D.set
+camera 1.0 -0.5 gfx::Camera2D.world_to_screen let sx sy
 sx 13.0 = sy 0.0 = && assert
-camera sx sy gfx::screen_to_world let wx wy
+camera sx sy gfx::Camera2D.screen_to_world let wx wy
 wx 1.0 = wy -0.5 = && assert
 
-camera sx sy 0.5 gfx::zoom_at
-camera wx wy gfx::world_to_screen let px py
+camera sx sy 0.5 gfx::Camera2D.zoom_at
+camera wx wy gfx::Camera2D.world_to_screen let px py
 px sx = py sy = && assert
-camera 4.0 -6.0 gfx::pan_camera
-camera wx wy gfx::world_to_screen let px py
+camera 4.0 -6.0 gfx::Camera2D.pan
+camera wx wy gfx::Camera2D.world_to_screen let px py
 px 11.0 = py 3.0 = && assert
 
-16 16 gfx::create_canvas let c
-2 1 gfx::create_canvas let image
-camera 100.0 200.0 4.0 4.0 2.0 gfx::set_camera
-c camera gfx::begin_camera
-camera 10.0 10.0 gfx::pan_camera
+16 16 gfx::Canvas.new let c
+2 1 gfx::Canvas.new let image
+camera 100.0 200.0 4.0 4.0 2.0 gfx::Camera2D.set
+c camera gfx::Canvas.begin_camera
+camera 10.0 10.0 gfx::Camera2D.pan
 
-c 100 200 gfx::WHITE gfx::pixel
-c 4 4 gfx::get_pixel gfx::WHITE = assert
-c 97 198 2 2 gfx::CORAL gfx::rectangle
-c 0 0 gfx::get_pixel gfx::CORAL = assert
-c 2 0 gfx::get_pixel gfx::BLACK = assert
-c 100 200 3 2 gfx::RED gfx::rectangle_lines
-c 9 7 gfx::get_pixel gfx::RED = assert
-c 5 5 gfx::get_pixel gfx::BLACK = assert
+c 100 200 gfx::WHITE gfx::Canvas.pixel
+c 4 4 gfx::Canvas.get_pixel gfx::WHITE = assert
+c 97 198 2 2 gfx::CORAL gfx::Canvas.rectangle
+c 0 0 gfx::Canvas.get_pixel gfx::CORAL = assert
+c 2 0 gfx::Canvas.get_pixel gfx::BLACK = assert
+c 100 200 3 2 gfx::RED gfx::Canvas.rectangle_lines
+c 9 7 gfx::Canvas.get_pixel gfx::RED = assert
+c 5 5 gfx::Canvas.get_pixel gfx::BLACK = assert
 
-c gfx::BLACK gfx::clear
-c 99 199 102 202 gfx::WHITE gfx::line
-c 3 3 gfx::get_pixel gfx::WHITE = assert
-c 8 8 gfx::get_pixel gfx::WHITE = assert
-c 9 9 gfx::get_pixel gfx::BLACK = assert
+c gfx::BLACK gfx::Canvas.clear
+c 99 199 102 202 gfx::WHITE gfx::Canvas.line
+c 3 3 gfx::Canvas.get_pixel gfx::WHITE = assert
+c 8 8 gfx::Canvas.get_pixel gfx::WHITE = assert
+c 9 9 gfx::Canvas.get_pixel gfx::BLACK = assert
 
-c 100 200 102 200 100 202 gfx::GREEN gfx::triangle
-c 5 5 gfx::get_pixel gfx::GREEN = assert
-c 103 203 2 gfx::GOLD gfx::circle
-c 14 10 gfx::get_pixel gfx::GOLD = assert
-c 15 10 gfx::get_pixel gfx::BLACK = assert
+c 100 200 102 200 100 202 gfx::GREEN gfx::Canvas.triangle
+c 5 5 gfx::Canvas.get_pixel gfx::GREEN = assert
+c 103 203 2 gfx::GOLD gfx::Canvas.circle
+c 14 10 gfx::Canvas.get_pixel gfx::GOLD = assert
+c 15 10 gfx::Canvas.get_pixel gfx::BLACK = assert
 
-c gfx::BLACK gfx::clear
-c 100 200 "A" 1 gfx::WHITE gfx::text
-c 8 4 gfx::get_pixel gfx::WHITE = assert
-c 13 5 gfx::get_pixel gfx::WHITE = assert
-c 14 5 gfx::get_pixel gfx::BLACK = assert
+c gfx::BLACK gfx::Canvas.clear
+c 100 200 "A" 1 gfx::WHITE gfx::Canvas.text
+c 8 4 gfx::Canvas.get_pixel gfx::WHITE = assert
+c 13 5 gfx::Canvas.get_pixel gfx::WHITE = assert
+c 14 5 gfx::Canvas.get_pixel gfx::BLACK = assert
 
-image 0 0 gfx::RED gfx::pixel
-image 1 0 gfx::BLUE gfx::pixel
-c image 100 200 -2 1 gfx::sprite
-c 4 4 gfx::get_pixel gfx::BLUE = assert
-c 7 5 gfx::get_pixel gfx::RED = assert
+image 0 0 gfx::RED gfx::Canvas.pixel
+image 1 0 gfx::BLUE gfx::Canvas.pixel
+var sprite gfx::Sprite
+sprite image gfx::Sprite.init
+sprite gfx::Sprite.flip_x true !!
+c sprite 100 200 gfx::Sprite.draw
+c 4 4 gfx::Canvas.get_pixel gfx::BLUE = assert
+c 7 5 gfx::Canvas.get_pixel gfx::RED = assert
 
-c gfx::BLACK gfx::clear
-c 100 200 2 1 gfx::RED 0 gfx::alpha gfx::RED gfx::rectangle_gradient_h
-c 4 4 gfx::get_pixel gfx::BLACK = assert
-c 7 5 gfx::get_pixel gfx::RED = assert
-c c 4 4 2 1 101 201 2 1 gfx::sprite_region
-c 8 6 gfx::get_pixel 0x550000 = assert
+c gfx::BLACK gfx::Canvas.clear
+c 100 200 2 1 gfx::RED 0 gfx::alpha gfx::RED gfx::Canvas.rectangle_gradient_h
+c 4 4 gfx::Canvas.get_pixel gfx::BLACK = assert
+c 7 5 gfx::Canvas.get_pixel gfx::RED = assert
+sprite c gfx::Sprite.init
+sprite 4 4 2 1 gfx::Sprite.region
+c sprite 101 201 gfx::Sprite.draw
+c 8 6 gfx::Canvas.get_pixel 0x550000 = assert
 
-c gfx::end_camera
-c 0 0 gfx::GOLD gfx::pixel
-c 0 0 gfx::get_pixel gfx::GOLD = assert
+c gfx::Canvas.end_camera
+c 0 0 gfx::GOLD gfx::Canvas.pixel
+c 0 0 gfx::Canvas.get_pixel gfx::GOLD = assert
 
-camera 0.0 0.0 0.0 0.0 1.5 gfx::set_camera
-c camera gfx::begin_camera
-c gfx::BLACK gfx::clear
-c 0 0 1 1 gfx::RED gfx::rectangle
-c 1 0 1 1 gfx::GREEN gfx::rectangle
-c 0 0 gfx::get_pixel gfx::RED = assert
-c 1 0 gfx::get_pixel gfx::RED = assert
-c 2 0 gfx::get_pixel gfx::GREEN = assert
-c 3 0 gfx::get_pixel gfx::BLACK = assert
-c gfx::end_camera
+camera 0.0 0.0 0.0 0.0 1.5 gfx::Camera2D.set
+c camera gfx::Canvas.begin_camera
+c gfx::BLACK gfx::Canvas.clear
+c 0 0 1 1 gfx::RED gfx::Canvas.rectangle
+c 1 0 1 1 gfx::GREEN gfx::Canvas.rectangle
+c 0 0 gfx::Canvas.get_pixel gfx::RED = assert
+c 1 0 gfx::Canvas.get_pixel gfx::RED = assert
+c 2 0 gfx::Canvas.get_pixel gfx::GREEN = assert
+c 3 0 gfx::Canvas.get_pixel gfx::BLACK = assert
+c gfx::Canvas.end_camera
 
-image gfx::destroy_canvas
-c gfx::destroy_canvas
+image gfx::Canvas.free
+c gfx::Canvas.free
 malloc_validate assert

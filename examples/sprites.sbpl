@@ -25,8 +25,8 @@ func make_sheet : ptr@gfx::Canvas in
         ".....oo.................oo......"
     ] drop let rows
 
-    FRAME_WIDTH FRAME_COUNT * FRAME_HEIGHT gfx::create_canvas let sheet
-    sheet gfx::TRANSPARENT gfx::clear
+    FRAME_WIDTH FRAME_COUNT * FRAME_HEIGHT gfx::Canvas.new let sheet
+    sheet gfx::TRANSPARENT gfx::Canvas.clear
 
     for 0 FRAME_HEIGHT y do
         for 0 FRAME_WIDTH FRAME_COUNT * x do
@@ -36,7 +36,7 @@ func make_sheet : ptr@gfx::Canvas in
             elif c 'w' = then gfx::WHITE
             else continue end let color
 
-            sheet x y color gfx::pixel
+            sheet x y color gfx::Canvas.pixel
         end
     end
 
@@ -44,6 +44,11 @@ func make_sheet : ptr@gfx::Canvas in
 end
 
 make_sheet let sheet
+var fish gfx::Sprite
+fish sheet gfx::Sprite.init
+fish 0 0 FRAME_WIDTH FRAME_HEIGHT gfx::Sprite.region
+fish FISH_WIDTH FISH_HEIGHT gfx::Sprite.resize
+
 WIDTH HEIGHT "Sprite sheet" gfx::init let canvas
 60 gfx::set_fps
 
@@ -52,19 +57,18 @@ while gfx::should_close ! do
     if gfx::KEY_ESCAPE gfx::key_pressed then break end
 
     time_s gfx::delta_time + let time_s
-    time_s ANIMATION_FPS * int64 FRAME_COUNT % FRAME_WIDTH * let sx
+    fish time_s ANIMATION_FPS * int64 FRAME_COUNT % gfx::Sprite.frame
+
     WIDTH FISH_WIDTH - let travel
     time_s SPEED * int64 travel 2 * % let x
-    FISH_WIDTH let width
-    if x travel > then
-        travel 2 * x - let x
-        FISH_WIDTH neg let width
-    end
+    x travel > let returning
+    fish gfx::Sprite.flip_x returning !!
+    if returning then travel 2 * x - let x end
 
-    canvas 0 0 WIDTH HEIGHT gfx::SLATE gfx::MIDNIGHT gfx::rectangle_gradient_v
-    canvas sheet sx 0 FRAME_WIDTH FRAME_HEIGHT x HEIGHT FISH_HEIGHT - 2 / width FISH_HEIGHT gfx::sprite_region
+    canvas 0 0 WIDTH HEIGHT gfx::SLATE gfx::MIDNIGHT gfx::Canvas.rectangle_gradient_v
+    canvas fish x HEIGHT FISH_HEIGHT - 2 / gfx::Sprite.draw
     gfx::present
 end
 
-sheet gfx::destroy_canvas
+sheet gfx::Canvas.free
 gfx::close

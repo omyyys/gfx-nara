@@ -6,15 +6,15 @@ if argc 2 != then
 end
 
 argv 1 + ?? let path
-path gfx::load_ppm let image
+path gfx::Canvas.load_ppm let image
 if image NULL = then
     "Could not load PPM image: " eprints path eputs
     1 exit
 end
 
 image gfx::Canvas.width ?? image gfx::Canvas.height ?? path gfx::init let canvas
-canvas image 0 0 gfx::blit
-image gfx::destroy_canvas
+canvas image 0 0 gfx::Canvas.blit
+image gfx::Canvas.free
 
 60 gfx::set_fps
 

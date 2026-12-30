@@ -11,60 +11,68 @@ blue red gfx::color_blend 0xaa0055 192 gfx::alpha = assert
 gfx::TRANSPARENT red gfx::color_blend red = assert
 red gfx::TRANSPARENT gfx::color_blend red = assert
 
-8 8 gfx::create_canvas let c
-c gfx::BLUE gfx::clear
-c 0 0 red gfx::pixel
-c 0 0 gfx::get_pixel 0x80007f = assert
-c 0 0 8 8 gfx::TRANSPARENT gfx::rectangle
-c 0 0 gfx::get_pixel 0x80007f = assert
+8 8 gfx::Canvas.new let c
+c gfx::BLUE gfx::Canvas.clear
+c 0 0 red gfx::Canvas.pixel
+c 0 0 gfx::Canvas.get_pixel 0x80007f = assert
+c 0 0 8 8 gfx::TRANSPARENT gfx::Canvas.rectangle
+c 0 0 gfx::Canvas.get_pixel 0x80007f = assert
 
-c gfx::TRANSPARENT gfx::clear
-c 0 0 4 4 red gfx::rectangle_lines
-c 0 0 gfx::get_pixel red = assert
-c 0 1 gfx::get_pixel red = assert
-c 1 1 gfx::get_pixel gfx::TRANSPARENT = assert
-c 0 0 4 4 blue gfx::rectangle
-c 0 0 gfx::get_pixel 0x5500aa 192 gfx::alpha = assert
-c 1 1 gfx::get_pixel blue = assert
+c gfx::TRANSPARENT gfx::Canvas.clear
+c 0 0 4 4 red gfx::Canvas.rectangle_lines
+c 0 0 gfx::Canvas.get_pixel red = assert
+c 0 1 gfx::Canvas.get_pixel red = assert
+c 1 1 gfx::Canvas.get_pixel gfx::TRANSPARENT = assert
+c 0 0 4 4 blue gfx::Canvas.rectangle
+c 0 0 gfx::Canvas.get_pixel 0x5500aa 192 gfx::alpha = assert
+c 1 1 gfx::Canvas.get_pixel blue = assert
 
-c gfx::TRANSPARENT gfx::clear
-c 0 0 4 0 0 4 red gfx::triangle_lines
-c 0 0 gfx::get_pixel red = assert
-c 4 0 gfx::get_pixel red = assert
-c 0 4 gfx::get_pixel red = assert
-c 5 5 2 blue gfx::circle
-c 5 5 gfx::get_pixel blue = assert
+c gfx::TRANSPARENT gfx::Canvas.clear
+c 0 0 4 0 0 4 red gfx::Canvas.triangle_lines
+c 0 0 gfx::Canvas.get_pixel red = assert
+c 4 0 gfx::Canvas.get_pixel red = assert
+c 0 4 gfx::Canvas.get_pixel red = assert
+c 5 5 2 blue gfx::Canvas.circle
+c 5 5 gfx::Canvas.get_pixel blue = assert
 
-c gfx::TRANSPARENT gfx::clear
-c 0 0 "A" 1 red gfx::text
-c 2 0 gfx::get_pixel red = assert
-c 1 0 gfx::get_pixel gfx::TRANSPARENT = assert
+c gfx::TRANSPARENT gfx::Canvas.clear
+c 0 0 "A" 1 red gfx::Canvas.text
+c 2 0 gfx::Canvas.get_pixel red = assert
+c 1 0 gfx::Canvas.get_pixel gfx::TRANSPARENT = assert
 
-c gfx::BLACK gfx::clear
-c 0 1 3 1 gfx::BLUE gfx::rectangle
-c 0 0 3 2 gfx::RED 0 gfx::alpha gfx::RED gfx::rectangle_gradient_h
-c 0 0 gfx::get_pixel gfx::BLACK = assert
-c 1 0 gfx::get_pixel 0x800000 = assert
-c 1 1 gfx::get_pixel 0x80007f = assert
-c 2 1 gfx::get_pixel gfx::RED = assert
+c gfx::BLACK gfx::Canvas.clear
+c 0 1 3 1 gfx::BLUE gfx::Canvas.rectangle
+c 0 0 3 2 gfx::RED 0 gfx::alpha gfx::RED gfx::Canvas.rectangle_gradient_h
+c 0 0 gfx::Canvas.get_pixel gfx::BLACK = assert
+c 1 0 gfx::Canvas.get_pixel 0x800000 = assert
+c 1 1 gfx::Canvas.get_pixel 0x80007f = assert
+c 2 1 gfx::Canvas.get_pixel gfx::RED = assert
 
-2 1 gfx::create_canvas let layer
-layer gfx::TRANSPARENT gfx::clear
-layer 0 0 red gfx::pixel
-c gfx::BLUE gfx::clear
-c layer 0 0 gfx::blit
-c 0 0 gfx::get_pixel 0x80007f = assert
-c 1 0 gfx::get_pixel gfx::BLUE = assert
-c layer 0 1 -4 2 128 gfx::sprite_alpha
-c 0 1 gfx::get_pixel gfx::BLUE = assert
-c 3 2 gfx::get_pixel 0x4000bf = assert
+2 1 gfx::Canvas.new let layer
+layer gfx::TRANSPARENT gfx::Canvas.clear
+layer 0 0 red gfx::Canvas.pixel
+c gfx::BLUE gfx::Canvas.clear
+c layer 0 0 gfx::Canvas.blit
+c 0 0 gfx::Canvas.get_pixel 0x80007f = assert
+c 1 0 gfx::Canvas.get_pixel gfx::BLUE = assert
 
-layer layer 0 0 -2 1 gfx::sprite
-layer 0 0 gfx::get_pixel red = assert
-layer 1 0 gfx::get_pixel red = assert
-layer gfx::RED gfx::clear
-c layer 0 3 128 gfx::blit_alpha
-c 0 3 gfx::get_pixel 0x80007f = assert
-layer gfx::destroy_canvas
-c gfx::destroy_canvas
+var sprite gfx::Sprite
+sprite layer gfx::Sprite.init
+sprite 4 2 gfx::Sprite.resize
+sprite gfx::Sprite.flip_x true !!
+sprite gfx::Sprite.opacity 128 !!
+c sprite 0 1 gfx::Sprite.draw
+c 0 1 gfx::Canvas.get_pixel gfx::BLUE = assert
+c 3 2 gfx::Canvas.get_pixel 0x4000bf = assert
+
+sprite 2 1 gfx::Sprite.resize
+sprite gfx::Sprite.opacity gfx::OPAQUE !!
+layer sprite 0 0 gfx::Sprite.draw
+layer 0 0 gfx::Canvas.get_pixel red = assert
+layer 1 0 gfx::Canvas.get_pixel red = assert
+layer gfx::RED gfx::Canvas.clear
+c layer 0 3 128 gfx::Canvas.blit_alpha
+c 0 3 gfx::Canvas.get_pixel 0x80007f = assert
+layer gfx::Canvas.free
+c gfx::Canvas.free
 malloc_validate assert

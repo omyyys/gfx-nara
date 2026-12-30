@@ -1,15 +1,15 @@
 include "../graphics.sbpl"
 
-3 2 gfx::create_canvas let canvas
+3 2 gfx::Canvas.new let canvas
 
-canvas 0x123456 gfx::clear
-canvas 0 0 1 gfx::RED gfx::circle
-canvas 2 1 0 gfx::BLUE gfx::circle
-canvas -2 1 1 gfx::WHITE gfx::circle
-canvas 2 0 -1 gfx::WHITE gfx::circle
+canvas 0x123456 gfx::Canvas.clear
+canvas 0 0 1 gfx::RED gfx::Canvas.circle
+canvas 2 1 0 gfx::BLUE gfx::Canvas.circle
+canvas -2 1 1 gfx::WHITE gfx::Canvas.circle
+canvas 2 0 -1 gfx::WHITE gfx::Canvas.circle
 
-canvas "renderer.ppm" gfx::save_ppm
-canvas gfx::destroy_canvas
+canvas "renderer.ppm" gfx::Canvas.save_ppm
+canvas gfx::Canvas.free
 malloc_validate assert
 
 "renderer.ppm" fopenr let fd

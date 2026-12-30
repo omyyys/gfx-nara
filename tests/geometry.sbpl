@@ -1,0 +1,56 @@
+include "../graphics.sbpl"
+
+var p gfx::Point
+var box gfx::Rect
+var other gfx::Rect
+var hit gfx::Rect
+var ball gfx::Circle
+var target gfx::Circle
+
+p 1 4 gfx::Point.set
+p 2 -1 gfx::Point.move
+p gfx::Point.parts let x y
+x 3 = y 3 = && assert
+
+box -1 2 4 5 gfx::Rect.set
+box 2 -1 gfx::Rect.move
+box gfx::Rect.center let cx cy
+cx x = cy y = && assert
+box p gfx::Point.parts gfx::Rect.contains? assert
+box 5 3 gfx::Rect.contains? ! assert
+
+other 4 2 3 6 gfx::Rect.set
+box other gfx::Rect.overlaps? assert
+box other hit gfx::Rect.intersection
+hit gfx::Rect.parts let left top width height
+left 4 = top 2 = && width 1 = && height 4 = && assert
+
+other 1 0 gfx::Rect.move
+box other gfx::Rect.overlaps? ! assert
+box other hit gfx::Rect.intersection
+hit gfx::Rect.width ?? 0 = hit gfx::Rect.height ?? 0 = && assert
+
+ball p gfx::Point.parts 2 gfx::Circle.set
+target 7 3 2 gfx::Circle.set
+ball target gfx::Circle.overlaps? assert
+target 1 0 gfx::Circle.move
+ball target gfx::Circle.overlaps? ! assert
+ball other gfx::Circle.overlaps_rect? assert
+ball 3 5 gfx::Circle.contains? assert
+ball 3 6 gfx::Circle.contains? ! assert
+
+8 8 gfx::Canvas.new let c
+c gfx::MIDNIGHT gfx::Canvas.clear
+c box gfx::RED gfx::Rect.draw
+c box gfx::WHITE gfx::Rect.outline
+c 1 1 gfx::Canvas.get_pixel gfx::WHITE = assert
+c 3 3 gfx::Canvas.get_pixel gfx::RED = assert
+
+c ball gfx::BLUE gfx::Circle.draw
+c ball gfx::GREEN gfx::Circle.outline
+c 3 3 gfx::Canvas.get_pixel gfx::BLUE = assert
+c 3 5 gfx::Canvas.get_pixel gfx::GREEN = assert
+c p gfx::GOLD gfx::Point.draw
+c p gfx::Point.parts gfx::Canvas.get_pixel gfx::GOLD = assert
+c gfx::Canvas.free
+malloc_validate assert

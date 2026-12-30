@@ -19,19 +19,19 @@ const BAR_HEIGHT 48
 const PADDING 16
 
 func reset_view camera ptr@gfx::Camera2D : in
-    camera 0.0 0.0 WIDTH 2 / float64 HEIGHT 2 / float64 1.0 gfx::set_camera
+    camera 0.0 0.0 WIDTH 2 / float64 HEIGHT 2 / float64 1.0 gfx::Camera2D.set
 end
 
 func station canvas ptr@gfx::Canvas x int64 y int64 name string : in
-    canvas x y STATION_RADIUS gfx::WHITE gfx::circle
-    canvas x y STATION_RADIUS 2 / gfx::MIDNIGHT gfx::circle
+    canvas x y STATION_RADIUS gfx::WHITE gfx::Canvas.circle
+    canvas x y STATION_RADIUS 2 / gfx::MIDNIGHT gfx::Canvas.circle
 
     name LABEL_SIZE gfx::measure_text let width
     x width 2 / - y LABEL_GAP + let left top
 
     canvas left LABEL_PADDING - top LABEL_PADDING -
-    width LABEL_PADDING 2 * + LABEL_HEIGHT LABEL_PADDING 2 * + gfx::MIDNIGHT gfx::rectangle
-    canvas left top name LABEL_SIZE gfx::WHITE gfx::text
+    width LABEL_PADDING 2 * + LABEL_HEIGHT LABEL_PADDING 2 * + gfx::MIDNIGHT gfx::Canvas.rectangle
+    canvas left top name LABEL_SIZE gfx::WHITE gfx::Canvas.text
 end
 
 func draw_map canvas ptr@gfx::Canvas : in
@@ -39,13 +39,13 @@ func draw_map canvas ptr@gfx::Canvas : in
     gfx::SLATE GRID_ALPHA gfx::alpha let grid_color
     for GRID_LIMIT neg GRID_LIMIT 1 + i do
         i GRID * let pos
-        canvas pos extent neg pos extent grid_color gfx::line
-        canvas extent neg pos extent pos grid_color gfx::line
+        canvas pos extent neg pos extent grid_color gfx::Canvas.line
+        canvas extent neg pos extent pos grid_color gfx::Canvas.line
     end
 
-    canvas LINE_END neg 0 LINE_END 0 gfx::TURQUOISE gfx::line
-    canvas LINE_END neg LINE_END neg LINE_END LINE_END gfx::CORAL gfx::line
-    canvas LINE_END neg LINE_END LINE_END LINE_END neg gfx::GOLD gfx::line
+    canvas LINE_END neg 0 LINE_END 0 gfx::TURQUOISE gfx::Canvas.line
+    canvas LINE_END neg LINE_END neg LINE_END LINE_END gfx::CORAL gfx::Canvas.line
+    canvas LINE_END neg LINE_END LINE_END LINE_END neg gfx::GOLD gfx::Canvas.line
 
     canvas -500 0 "Docks" station
     canvas -250 0 "West End" station
@@ -72,7 +72,7 @@ while gfx::should_close ! do
     camera gfx::Camera2D.zoom ?? let zoom
 
     if gfx::MOUSE_LEFT gfx::mouse_down gfx::MOUSE_LEFT gfx::mouse_pressed ! && then
-        camera last_x mx - zoom / last_y my - zoom / gfx::pan_camera
+        camera last_x mx - zoom / last_y my - zoom / gfx::Camera2D.pan
     end
 
     mx my let last_x last_y
@@ -81,18 +81,18 @@ while gfx::should_close ! do
         zoom gfx::mouse_wheel float64 ZOOM_STEP * + let zoom
         if zoom MIN_ZOOM < then MIN_ZOOM let zoom end
         if zoom MAX_ZOOM > then MAX_ZOOM let zoom end
-        camera mx my zoom gfx::zoom_at
+        camera mx my zoom gfx::Camera2D.zoom_at
     end
 
     if gfx::KEY_R gfx::key_pressed then camera reset_view end
 
-    canvas gfx::MIDNIGHT gfx::clear
-    canvas camera gfx::begin_camera
+    canvas gfx::MIDNIGHT gfx::Canvas.clear
+    canvas camera gfx::Canvas.begin_camera
     canvas draw_map
-    canvas gfx::end_camera
+    canvas gfx::Canvas.end_camera
 
-    canvas 0 0 WIDTH BAR_HEIGHT gfx::SLATE gfx::rectangle
-    canvas PADDING PADDING "Drag to pan   Scroll to zoom   R to reset" LABEL_SIZE gfx::WHITE gfx::text
+    canvas 0 0 WIDTH BAR_HEIGHT gfx::SLATE gfx::Canvas.rectangle
+    canvas PADDING PADDING "Drag to pan   Scroll to zoom   R to reset" LABEL_SIZE gfx::WHITE gfx::Canvas.text
     gfx::present
 end
 

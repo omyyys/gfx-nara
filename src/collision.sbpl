@@ -1,4 +1,4 @@
-include "prelude.sbpl"
+include "geometry.sbpl"
 
 namespace gfx in
     private const MAX_SQUARE_INPUT 0xffffffff uint64
@@ -12,7 +12,8 @@ namespace gfx in
         offset size 1 - uint64 -
     end
 
-    func point_in_rectangle px int64 py int64 x int64 y int64 width int64 height int64 : bool in
+    func Rect.contains? rect ptr@Rect px int64 py int64 : bool in
+        rect Rect.parts let x y width height
         if width 0 <= height 0 <= || then false return end
 
         px x width axis_gap 0 uint64 =
@@ -30,17 +31,21 @@ namespace gfx in
         b if remaining size_b < then remaining else size_b end
     end
 
-    func rectangle_intersection ax int64 ay int64 aw int64 ah int64 bx int64 by int64 bw int64 bh int64 : int64 int64 int64 int64 in
-        ax aw bx bw overlap let x width
-        ay ah by bh overlap let y height
-        if width 0 = height 0 = || then 0 0 0 0 return end
+    func Rect.intersection a ptr@Rect b ptr@Rect result ptr@Rect : in
+        a Rect.x ?? a Rect.width ?? b Rect.x ?? b Rect.width ?? overlap let x width
+        a Rect.y ?? a Rect.height ?? b Rect.y ?? b Rect.height ?? overlap let y height
 
-        x y width height
+        if width 0 = height 0 = || then
+            result 0 0 0 0 Rect.set
+        else
+            result x y width height Rect.set
+        end
     end
 
-    func rectangles_collide ax int64 ay int64 aw int64 ah int64 bx int64 by int64 bw int64 bh int64 : bool in
-        ax ay aw ah bx by bw bh rectangle_intersection let x y width height
-        width 0 >
+    func Rect.overlaps? a ptr@Rect b ptr@Rect : bool in
+        var result Rect
+        a b result Rect.intersection
+        result Rect.width ?? 0 >
     end
 
     private func magnitude n uint64 : float64 in
@@ -58,19 +63,24 @@ namespace gfx in
         dy magnitude dup * radius dx - magnitude radius magnitude dx magnitude + * <=
     end
 
-    func point_in_circle px int64 py int64 cx int64 cy int64 radius int64 : bool in
+    func Circle.contains? ball ptr@Circle px int64 py int64 : bool in
+        ball Circle.parts let cx cy radius
         if radius 0 < then false return end
 
         px cx 1 axis_gap py cy 1 axis_gap radius uint64 within_radius
     end
 
-    func circles_collide ax int64 ay int64 ar int64 bx int64 by int64 br int64 : bool in
+    func Circle.overlaps? a ptr@Circle b ptr@Circle : bool in
+        a Circle.parts let ax ay ar
+        b Circle.parts let bx by br
         if ar 0 < br 0 < || then false return end
 
         ax bx 1 axis_gap ay by 1 axis_gap ar uint64 br uint64 + within_radius
     end
 
-    func circle_rectangle_collide cx int64 cy int64 radius int64 x int64 y int64 width int64 height int64 : bool in
+    func Circle.overlaps_rect? ball ptr@Circle rect ptr@Rect : bool in
+        ball Circle.parts let cx cy radius
+        rect Rect.parts let x y width height
         if radius 0 < width 0 <= || height 0 <= || then false return end
 
         cx x width axis_gap cy y height axis_gap radius uint64 within_radius

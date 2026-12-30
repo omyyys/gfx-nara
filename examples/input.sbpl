@@ -43,14 +43,14 @@ while gfx::should_close ! do
     if y HEIGHT float64 edge - > then HEIGHT float64 edge - let y end
 
     x math::roundtoi64 y math::roundtoi64 let cx cy
-    canvas gfx::MIDNIGHT gfx::clear
-    canvas cx cy gfx::mouse_x gfx::mouse_y gfx::SLATE gfx::line
-    canvas cx cy radius color gfx::circle
-    canvas gfx::mouse_x gfx::mouse_y 8 gfx::WHITE gfx::circle_lines
+    canvas gfx::MIDNIGHT gfx::Canvas.clear
+    canvas cx cy gfx::mouse_x gfx::mouse_y gfx::SLATE gfx::Canvas.line
+    canvas cx cy radius color gfx::Canvas.circle
+    canvas gfx::mouse_x gfx::mouse_y 8 gfx::WHITE gfx::Canvas.circle_lines
 
     gfx::get_fps fps itos10
-    canvas 16 16 "FPS" 2 gfx::WHITE gfx::text
-    canvas 80 16 fps 2 gfx::TURQUOISE gfx::text
+    canvas 16 16 "FPS" 2 gfx::WHITE gfx::Canvas.text
+    canvas 80 16 fps 2 gfx::TURQUOISE gfx::Canvas.text
 
     gfx::present
 end
