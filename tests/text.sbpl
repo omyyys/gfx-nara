@@ -17,7 +17,7 @@ c 0 0 " " 1 gfx::WHITE gfx::Canvas.text
 c 0 0 "A" 0 gfx::WHITE gfx::Canvas.text
 c 0 0 "A" -1 gfx::WHITE gfx::Canvas.text
 
-[ "..###..." ".#...#.." ".#...#.." ".#####.." ".#...#.." ".#...#.." ".#...#.." "........" ] drop let rows
+[ "..####.." ".##..##." ".##..##." ".######." ".##..##." ".##..##." ".##..##." "........" ] drop let rows
 
 for 0 8 y do
     for 0 8 x do

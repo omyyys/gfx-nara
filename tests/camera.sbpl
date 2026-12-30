@@ -42,8 +42,8 @@ c 14 10 gfx::Canvas.get_pixel gfx::GOLD = assert
 c 15 10 gfx::Canvas.get_pixel gfx::BLACK = assert
 
 c gfx::BLACK gfx::Canvas.clear
-c 100 200 "A" 1 gfx::WHITE gfx::Canvas.text
-c 8 4 gfx::Canvas.get_pixel gfx::WHITE = assert
+c 99 200 "A" 1 gfx::WHITE gfx::Canvas.text
+c 6 4 gfx::Canvas.get_pixel gfx::WHITE = assert
 c 13 5 gfx::Canvas.get_pixel gfx::WHITE = assert
 c 14 5 gfx::Canvas.get_pixel gfx::BLACK = assert
 
