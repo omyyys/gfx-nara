@@ -20,14 +20,8 @@ namespace gfx in
         left top right left - bottom top -
     end
 
-    private func put_rgb pixel ptr@char color int64 : in
-        pixel 0 color 16 >> char char$$
-        pixel 1 color 8 >> char char$$
-        pixel 2 color char char$$
-    end
-
-    private func address canvas ptr@Canvas x int64 y int64 : ptr@char in
-        canvas Canvas.pixels ?? y canvas Canvas.width ?? * x + RGB_BYTES * +
+    private func address canvas ptr@Canvas x int64 y int64 : ptr@uint32 in
+        canvas Canvas.pixels ?? y canvas Canvas.width ?? * x + +
     end
 
     private func inside canvas ptr@Canvas x int64 y int64 : bool in
@@ -35,8 +29,7 @@ namespace gfx in
     end
 
     private func read_color canvas ptr@Canvas index int64 : int64 in
-        canvas Canvas.pixels ?? index RGB_BYTES * + let p
-        p ?? int64 16 << p 1 char?? int64 8 << | p 2 char?? int64 |
+        canvas Canvas.pixels ?? index + ?? int64
 
         canvas Canvas.alpha ?? let values
         if values NULL != then values index char?? int64 alpha end
@@ -48,7 +41,7 @@ namespace gfx in
             canvas index read_color color color_blend let color
         end
 
-        canvas Canvas.pixels ?? index RGB_BYTES * + color put_rgb
+        canvas Canvas.pixels ?? index + color RGB_MASK & uint32 !!
         canvas Canvas.alpha ?? let values
         if values NULL != then values index color get_alpha char char$$ end
     end
@@ -66,10 +59,14 @@ namespace gfx in
         canvas y canvas Canvas.width ?? * x + read_color
     end
 
-    private func fill_rgb pixels ptr@char count int64 color int64 : in
-        for 0 count i do
-            pixels i RGB_BYTES * + color put_rgb
-        end
+    private func fill_rgb pixels ptr@uint32 count int64 color int64 : in
+        color RGB_MASK & let rgb
+        rgb rgb 32 << | let pair
+        pixels ptr@int64 let pairs
+
+        for pairs pairs count 2 / + p do p pair !! end
+
+        if count 1 & then pixels count 1 - + rgb uint32 !! end
     end
 
     private func fill canvas ptr@Canvas x int64 y int64 count int64 color int64 : in
@@ -77,7 +74,7 @@ namespace gfx in
         if color get_alpha 0 = then return end
 
         if color get_alpha OPAQUE = then
-            canvas Canvas.pixels ?? start RGB_BYTES * + count color fill_rgb
+            canvas Canvas.pixels ?? start + count color fill_rgb
             canvas Canvas.alpha ?? let values
             if values NULL != then values start + OPAQUE count memset end
             return
@@ -186,12 +183,12 @@ namespace gfx in
 
         canvas left top address let pixels
         for left right col do
-            pixels col left - RGB_BYTES * +
-            first last col x - float64 scale / color_lerp put_rgb
+            pixels col left - +
+            first last col x - float64 scale / color_lerp RGB_MASK & uint32 !!
         end
 
         for top 1 + bottom row do
-            canvas left row address pixels right left - RGB_BYTES * memcpy
+            canvas left row address pixels right left - PIXEL_BYTES * memcpy
         end
     end
 
@@ -343,7 +340,7 @@ namespace gfx in
     end
 
     private func copy_region canvas ptr@Canvas source ptr@Canvas sx int64 sy int64 x int64 y int64 width int64 height int64 : in
-        width RGB_BYTES * let bytes
+        width PIXEL_BYTES * let bytes
         for 0 height row do
             if canvas source = y sy > && then height 1 - row - let row end
             canvas x y row + address source sx sy row + address bytes memmove
@@ -404,8 +401,8 @@ namespace gfx in
 
             for left right col do
                 col x - sw width sample_index let index
-                dest src index RGB_BYTES * + RGB_BYTES memcpy
-                dest RGB_BYTES + let dest
+                dest src index + ?? !!
+                dest 1 + let dest
             end
         end
     end

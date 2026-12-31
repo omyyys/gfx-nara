@@ -66,7 +66,7 @@ source PATH gfx::Canvas.save_ppm
 
 PATH gfx::Canvas.load_ppm let image
 image NULL != assert
-image gfx::Canvas.pixels ?? source gfx::Canvas.pixels ?? 100 80 * gfx::RGB_BYTES * memeq? assert
+image gfx::Canvas.pixels ?? source gfx::Canvas.pixels ?? 100 80 * gfx::PIXEL_BYTES * memeq? assert
 
 source image -99 -79 gfx::Canvas.blit
 source 0 0 gfx::Canvas.get_pixel gfx::CORAL = assert

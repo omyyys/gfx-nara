@@ -4,7 +4,8 @@ include "buffer.nara"
 namespace gfx in
     private const EINTR -4
 
-    private const READ_SIZE 16384
+    const RGB_BYTES 3
+    private const BUFFER_SIZE 16384
     private const BYTE_MAX 255
     private const SAMPLE_MAX 65535
 
@@ -48,25 +49,32 @@ namespace gfx in
         p value
     end
 
-    private func read_samples p string end_ptr string pixels string count int64 maxval int64 plain bool : bool in
+    private func read_samples p string end_ptr string pixels ptr@uint32 count int64 maxval int64 plain bool : bool in
         if plain ! maxval BYTE_MAX = && then
-            pixels p count memcpy
+            for pixels pixels count + pixel do
+                pixel p ?? int64 16 << p 1 char?? int64 8 << | p 2 char?? int64 | uint32 !!
+                p RGB_BYTES + let p
+            end
             true return
         end
 
-        for 0 count i do
-            if plain then
-                p read_number let p sample
-            elif maxval BYTE_MAX > then
-                p ?? int64 8 << p 1 char?? int64 | let sample
-                p 2 + let p
-            else
-                p ?? int64 let sample
-                p 1 + let p
-            end
+        for pixels pixels count + pixel do
+            0 let rgb
+            for 0 RGB_BYTES channel do
+                if plain then
+                    p read_number let p sample
+                elif maxval BYTE_MAX > then
+                    p ?? int64 8 << p 1 char?? int64 | let sample
+                    p 2 + let p
+                else
+                    p ?? int64 let sample
+                    p 1 + let p
+                end
 
-            if sample 0 < sample maxval > || then false return end
-            pixels i sample BYTE_MAX * maxval 2 / + maxval / char char$$
+                if sample 0 < sample maxval > || then false return end
+                rgb 8 << sample BYTE_MAX * maxval 2 / + maxval / | let rgb
+            end
+            pixel rgb uint32 !!
         end
 
         if plain then p skip_separators end_ptr = else true end
@@ -90,8 +98,8 @@ namespace gfx in
         end_ptr raster - let available
         if width available bytes / RGB_BYTES / height / > then NULL ptr@Canvas return end
 
-        width height * RGB_BYTES * let count
-        if p ?? '\r' = raster ?? '\n' = && available count bytes * > && then
+        width height * let count
+        if p ?? '\r' = raster ?? '\n' = && available count RGB_BYTES * bytes * > && then
             raster 1 + let raster
         end
 
@@ -109,10 +117,10 @@ namespace gfx in
         if fd 0 < then NULL ptr@Canvas return end
 
         var file Buffer
-        declare chunk char READ_SIZE
+        declare chunk char BUFFER_SIZE
 
         while true do
-            fd chunk READ_SIZE fread let n
+            fd chunk BUFFER_SIZE fread let n
             if n EINTR = then continue end
             if n 0 < then
                 file Buffer.clear
@@ -155,7 +163,28 @@ namespace gfx in
         fd 0 >= "save_ppm: cannot open file" assert_msg
 
         fd header header strlen write_all
-        fd canvas Canvas.pixels ?? width height * RGB_BYTES * write_all
+
+        declare chunk char BUFFER_SIZE
+        canvas Canvas.pixels ?? let pixels
+        width height * let remaining
+
+        while remaining 0 > do
+            BUFFER_SIZE RGB_BYTES / let count
+            if count remaining > then remaining let count end
+
+            chunk let p
+            for pixels count rgb do
+                p 0 rgb int64 16 >> char char$$
+                p 1 rgb int64 8 >> char char$$
+                p 2 rgb char char$$
+                p RGB_BYTES + let p
+            end
+
+            fd chunk count RGB_BYTES * write_all
+            pixels count + let pixels
+            remaining count - let remaining
+        end
+
         fd sys_close 0 = "save_ppm: close failed" assert_msg
     end
 end

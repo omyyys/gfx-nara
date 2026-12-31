@@ -22,3 +22,19 @@ fd sys_close 0 = assert
 data "P6\n3 2\n255\n" 11 memeq? assert
 data 11 + "\xff\x00\x00\xff\x00\x00\x12\x34\x56" 9 memeq? assert
 data 20 + "\xff\x00\x00\x12\x34\x56\x00\x00\xff" 9 memeq? assert
+
+5 3 gfx::Canvas.new let layer
+gfx::CORAL 128 gfx::alpha let background
+layer background gfx::Canvas.clear
+layer 1 0 3 3 gfx::WHITE gfx::Canvas.rectangle
+
+for 0 3 y do
+    for 0 5 x do
+        if x 0 = x 4 = || then background else gfx::WHITE end let expected
+        layer x y gfx::Canvas.get_pixel expected = assert
+        layer gfx::Canvas.pixels ?? y 5 * x + + ?? int64 expected gfx::RGB_MASK & = assert
+    end
+end
+
+layer gfx::Canvas.free
+malloc_validate assert

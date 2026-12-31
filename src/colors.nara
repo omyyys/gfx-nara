@@ -14,7 +14,7 @@ namespace gfx in
     const OPAQUE 255
     const TRANSPARENT 0xff000000
     private const ALPHA_SHIFT 24
-    private const RGB_MASK 0xffffff
+    const RGB_MASK 0xffffff
 
     ; Store transparency in the high byte so existing RGB colors stay opaque
     func alpha color int64 opacity int64 : int64 in

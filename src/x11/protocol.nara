@@ -9,6 +9,8 @@ namespace x11 in
     private const CHANGE_PROPERTY 18
     private const CREATE_GC 55
     private const PUT_IMAGE 72
+    private const IMAGE_HEADER_WORDS 6
+    private const IMAGE_HEADER_BYTES IMAGE_HEADER_WORDS sizeof(uint32) *
     private const QUERY_EXTENSION 98
     private const GET_KEYBOARD_MAPPING 101
     private const XKB_PER_CLIENT_FLAGS 21
@@ -170,10 +172,10 @@ namespace x11 in
         w Window.id base !!
         w Window.gc base mask mask neg & | !!
 
-        info 18 get16 6 - width / let rows
+        info 18 get16 IMAGE_HEADER_WORDS - width / let rows
         rows 0 > "x11: image row exceeds request limit" assert_msg
         w Window.rows rows !!
-        w Window.packet rows width * 6 + 4 * malloc ptr@char !!
+        w Window.packet rows width * gfx::PIXEL_BYTES * IMAGE_HEADER_BYTES + malloc ptr@char !!
         w Window.packet ?? NULL != "x11: allocation failed" assert_msg
 
         info 32 + info 16 get16 padded + let formats
@@ -289,18 +291,15 @@ namespace x11 in
             w Window.rows ?? let rows
             if rows height y - > then height y - let rows end
             rows width * let count
-            request 2 count 6 + put16
+            request 2 count IMAGE_HEADER_WORDS + put16
             request 14 rows put16
             request 18 y put16
 
-            request 24 + ptr@uint32 let pixels
-            for pixels pixels count + dest do
-                src ?? int64 16 << src 1 char?? int64 8 << | src 2 char?? int64 |
-                dest swap uint32 !!
-                src gfx::RGB_BYTES + let src
-            end
+            count gfx::PIXEL_BYTES * let bytes
+            request IMAGE_HEADER_BYTES + src bytes memcpy
+            src count + let src
 
-            w Window.fd ?? request count 6 + 4 * send
+            w Window.fd ?? request bytes IMAGE_HEADER_BYTES + send
             y rows + let y
         end
     end
