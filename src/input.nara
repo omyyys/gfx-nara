@@ -30,7 +30,7 @@ namespace x11 in
 
     private func update state ptr@int64 down bool : in
         state ?? let flags
-        if flags DOWN & down = then return end
+        if flags DOWN & down int64 = then return end
 
         if down then
             state flags DOWN | PRESSED | !!

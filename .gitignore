@@ -1,7 +1,6 @@
 *
 !*.*
 !*/
-!Makefile
 
 *.md
 !README.md
@@ -13,4 +12,3 @@ __pycache__/
 
 *.ppm
 main.nara
-Makefile
