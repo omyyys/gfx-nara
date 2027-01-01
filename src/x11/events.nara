@@ -31,7 +31,7 @@ namespace x11 in
 
             event Event.kind ?? int64 127 & let kind
             if kind 0 = then
-                "x11: protocol error" eputs
+                "x11: protocol error" eprintln
                 true return
 
             elif kind KEY_PRESS = kind KEY_RELEASE = || then

@@ -88,7 +88,7 @@ namespace x11 in
                 end
             end
         end
-        "x11: missing root visual" eputs 1 exit
+        "x11: missing root visual" eprintln 1 exit
     end
 
     private func reply fd int64 data string : in

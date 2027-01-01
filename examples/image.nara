@@ -1,14 +1,14 @@
 include "../graphics.nara"
 
 if argc 2 != then
-    "Usage: image file.ppm" eputs
+    "Usage: image file.ppm" eprintln
     1 exit
 end
 
 argv 1 + ?? let path
 path gfx::Canvas.load_ppm let image
 if image NULL = then
-    "Could not load PPM image: " eprints path eputs
+    "Could not load PPM image: " eprint path eprintln
     1 exit
 end
 
