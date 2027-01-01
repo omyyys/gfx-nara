@@ -1,9 +1,15 @@
 include "../graphics.nara"
 
-800 600 gfx::Canvas.new let canvas
+const WIDTH 800
+const HEIGHT 600
+const PATH "output.ppm"
+
+WIDTH HEIGHT gfx::Canvas.new let canvas
 
 canvas gfx::BLACK gfx::Canvas.clear
-canvas 400 300 100 gfx::RED gfx::Canvas.circle
+canvas WIDTH 2 / HEIGHT 2 / 100 gfx::RED gfx::Canvas.circle
 
-canvas "output.ppm" gfx::Canvas.save_ppm
+canvas PATH gfx::Canvas.save_ppm
 canvas gfx::Canvas.free
+
+"Saved " print WIDTH print 'x' print HEIGHT print " image to " print PATH println

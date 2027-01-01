@@ -21,12 +21,15 @@ The [input example](examples/input.nara) requires a local X11 display
 visual and little-endian, 32-bit pixel storage.
 
 Offscreen rendering has no display dependency. The [circle example](examples/circle.nara)
-renders an 800×600 canvas to `output.ppm`.
+renders an 800×600 canvas to `output.ppm` in the current working directory.
 
 ```sh
 mkdir -p build
 ../nara/nara -r -o build/circle examples/circle.nara
 ```
+
+Run `make test` from the repository root. The timing test opens a window
+and requires a local X11 display.
 
 ## Window and render loop
 
