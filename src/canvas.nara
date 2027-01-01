@@ -2,7 +2,7 @@ include "malloc.nara"
 include "camera.nara"
 
 namespace gfx in
-    const PIXEL_BYTES sizeof(uint32)
+    const PIXEL_BYTES sizeof@uint32
 
     struct Canvas in
         width int64

@@ -32,7 +32,7 @@ namespace gfx in
         canvas Canvas.pixels ?? index + ?? int64
 
         canvas Canvas.alpha ?? let values
-        if values NULL != then values index char?? int64 alpha end
+        if values NULL != then values index at?? int64 alpha end
     end
 
     private func draw_color canvas ptr@Canvas index int64 color int64 : in
@@ -43,7 +43,7 @@ namespace gfx in
 
         canvas Canvas.pixels ?? index + color RGB_MASK & uint32 !!
         canvas Canvas.alpha ?? let values
-        if values NULL != then values index color get_alpha char char$$ end
+        if values NULL != then values index color get_alpha char at!! end
     end
 
     private func draw_pixel canvas ptr@Canvas x int64 y int64 color int64 : in

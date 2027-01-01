@@ -30,7 +30,7 @@ func make_sheet : ptr@gfx::Canvas in
 
     for 0 FRAME_HEIGHT y do
         for 0 FRAME_WIDTH FRAME_COUNT * x do
-            rows y + ?? x char?? let c
+            rows y + ?? x at?? let c
             if c 'o' = then gfx::CORAL
             elif c '#' = then gfx::MIDNIGHT
             elif c 'w' = then gfx::WHITE

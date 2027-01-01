@@ -10,7 +10,7 @@ namespace x11 in
     private const CREATE_GC 55
     private const PUT_IMAGE 72
     private const IMAGE_HEADER_WORDS 6
-    private const IMAGE_HEADER_BYTES IMAGE_HEADER_WORDS sizeof(uint32) *
+    private const IMAGE_HEADER_BYTES IMAGE_HEADER_WORDS sizeof@uint32 *
     private const QUERY_EXTENSION 98
     private const GET_KEYBOARD_MAPPING 101
     private const XKB_PER_CLIENT_FLAGS 21
@@ -70,7 +70,7 @@ namespace x11 in
     private func check_visual screen string limit string : in
         screen 32 get32 let visual
         screen 40 + let depth
-        for 0 screen 39 char?? int64 i do
+        for 0 screen 39 at?? int64 i do
             limit depth - 8 >= "x11: missing depth" assert_msg
             depth 2 get16 let count
             depth 8 + let first
@@ -80,7 +80,7 @@ namespace x11 in
             for 0 count j do
                 first j 24 * + let v
                 if v 0 get32 visual = then
-                    v 4 char?? 4 =
+                    v 4 at?? 4 =
                     v 8 get32 0xff0000 = &&
                     v 12 get32 0xff00 = &&
                     v 16 get32 0xff = && "x11: expected TrueColor RGB" assert_msg
@@ -106,8 +106,8 @@ namespace x11 in
 
         declare result char 32
         fd result reply
-        if result 8 char?? 0 = then return end
-        result 9 char?? let opcode
+        if result 8 at?? 0 = then return end
+        result 9 at?? let opcode
 
         declare use char 8
         use opcode !!
@@ -115,11 +115,11 @@ namespace x11 in
         use 4 1 put16
         fd use 8 send
         fd result reply
-        if result 1 char?? 0 = then return end
+        if result 1 at?? 0 = then return end
 
         declare flags char 28
         flags opcode !!
-        flags 1 XKB_PER_CLIENT_FLAGS char char$$
+        flags 1 XKB_PER_CLIENT_FLAGS char at!!
         flags 2 7 put16
         flags 4 XKB_CORE_KEYBOARD put16
         flags 8 DETECTABLE_REPEAT put32
@@ -134,13 +134,13 @@ namespace x11 in
         declare request char 8
         request GET_KEYBOARD_MAPPING char !!
         request 2 2 put16
-        request 4 first char char$$
-        request 5 count char char$$
+        request 4 first char at!!
+        request 5 count char at!!
         fd request 8 send
 
         declare result char 32
         fd result reply
-        result 1 char?? int64 4 * let stride
+        result 1 at?? int64 4 * let stride
         stride count * let size
         stride 0 > result 4 get32 4 * size = && "x11: invalid keymap" assert_msg
 
@@ -179,21 +179,21 @@ namespace x11 in
         w Window.packet ?? NULL != "x11: allocation failed" assert_msg
 
         info 32 + info 16 get16 padded + let formats
-        info 21 char?? int64 let count
+        info 21 at?? int64 let count
         formats count 8 * + let screen
         info size + let limit
-        screen 40 + limit <= info 20 char?? 0 != && "x11: missing screen" assert_msg
+        screen 40 + limit <= info 20 at?? 0 != && "x11: missing screen" assert_msg
 
         false let supported
         for 0 count i do
             formats i 8 * + let format
-            if format ?? 24 = format 1 char?? 32 = && then true let supported end
+            if format ?? 24 = format 1 at?? 32 = && then true let supported end
         end
-        supported screen 38 char?? 24 = && info 22 char?? 0 = &&
+        supported screen 38 at?? 24 = && info 22 at?? 0 = &&
         "x11: expected a little-endian 24-bit display with 32-bit pixels" assert_msg
         screen limit check_visual
 
-        fd info 26 char?? int64 info 27 char?? int64 load_keyboard
+        fd info 26 at?? int64 info 27 at?? int64 load_keyboard
         fd enable_detectable_repeat
 
         screen 0 get32
@@ -224,7 +224,7 @@ namespace x11 in
         request 4 w Window.id ?? put32
         request 8 atom put32
         request 12 kind put32
-        request 16 format char char$$
+        request 16 format char at!!
         request 20 count put32
 
         w Window.fd ?? let fd
@@ -278,13 +278,13 @@ namespace x11 in
         canvas gfx::Canvas.pixels ?? let src
         w Window.packet ?? let request
         request PUT_IMAGE char !!
-        request 1 Z_PIXMAP char char$$
+        request 1 Z_PIXMAP char at!!
         request 4 w Window.id ?? put32
         request 8 w Window.gc ?? put32
         request 12 width put16
         request 16 0 put16
         request 20 0 put32
-        request 21 24 char char$$
+        request 21 24 char at!!
 
         0 let y
         while y height < do

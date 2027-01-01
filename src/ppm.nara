@@ -52,7 +52,7 @@ namespace gfx in
     private func read_samples p string end_ptr string pixels ptr@uint32 count int64 maxval int64 plain bool : bool in
         if plain ! maxval BYTE_MAX = && then
             for pixels pixels count + pixel do
-                pixel p ?? int64 16 << p 1 char?? int64 8 << | p 2 char?? int64 | uint32 !!
+                pixel p ?? int64 16 << p 1 at?? int64 8 << | p 2 at?? int64 | uint32 !!
                 p RGB_BYTES + let p
             end
             true return
@@ -64,7 +64,7 @@ namespace gfx in
                 if plain then
                     p read_number let p sample
                 elif maxval BYTE_MAX > then
-                    p ?? int64 8 << p 1 char?? int64 | let sample
+                    p ?? int64 8 << p 1 at?? int64 | let sample
                     p 2 + let p
                 else
                     p ?? int64 let sample
@@ -82,9 +82,9 @@ namespace gfx in
 
     private func decode_ppm data string size int64 : ptr@Canvas in
         if size 3 < then NULL ptr@Canvas return end
-        data 1 char?? '3' = let plain
-        if data ?? 'P' != data 2 char?? whitespace ! || then NULL ptr@Canvas return end
-        if plain ! data 1 char?? '6' != && then NULL ptr@Canvas return end
+        data 1 at?? '3' = let plain
+        if data ?? 'P' != data 2 at?? whitespace ! || then NULL ptr@Canvas return end
+        if plain ! data 1 at?? '6' != && then NULL ptr@Canvas return end
 
         data 2 + read_number let p width
         p read_number let p height
@@ -174,9 +174,9 @@ namespace gfx in
 
             chunk let p
             for pixels count rgb do
-                p 0 rgb int64 16 >> char char$$
-                p 1 rgb int64 8 >> char char$$
-                p 2 rgb char char$$
+                p 0 rgb int64 16 >> char at!!
+                p 1 rgb int64 8 >> char at!!
+                p 2 rgb char at!!
                 p RGB_BYTES + let p
             end
 

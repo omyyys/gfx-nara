@@ -2,13 +2,13 @@ include "../graphics.nara"
 
 func paint canvas ptr@gfx::Canvas y int64 row string : in
     for 0 row strlen x do
-        canvas x y row x char?? int64 gfx::Canvas.pixel
+        canvas x y row x at?? int64 gfx::Canvas.pixel
     end
 end
 
 func check canvas ptr@gfx::Canvas y int64 row string : in
     for 0 row strlen x do
-        canvas x y gfx::Canvas.get_pixel row x char?? int64 = assert
+        canvas x y gfx::Canvas.get_pixel row x at?? int64 = assert
     end
 end
 

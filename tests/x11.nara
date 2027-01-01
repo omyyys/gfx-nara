@@ -33,8 +33,8 @@ data 64 + "\x56\x34\x12\0\xff\0\0\0" 8 memeq? assert
 w x11::should_close ! assert
 declare event char 32
 func input_event kind int64 detail int64 : in
-    event 0 kind char char$$
-    event 1 detail char char$$
+    event 0 kind char at!!
+    event 1 detail char at!!
     server event 32 x11::send
 end
 
@@ -89,7 +89,7 @@ gfx::KEY_W gfx::key_up assert
 gfx::MOUSE_LEFT gfx::mouse_up assert
 
 x11::begin_frame
-event 0 6 char char$$
+event 0 6 char at!!
 event 24 + ptr@int16 321 int16 !!
 server event 16 x11::send
 w x11::should_close ! assert
@@ -99,15 +99,15 @@ w x11::should_close ! assert
 gfx::mouse_x 321 = assert
 gfx::KEY_W gfx::key_released ! assert
 
-event 0 0xa1 char char$$
-event 1 32 char char$$
-event 4 1 char char$$
-event 8 3 char char$$
-event 12 5 char char$$
+event 0 0xa1 char at!!
+event 1 32 char at!!
+event 4 1 char at!!
+event 8 3 char at!!
+event 12 5 char at!!
 server event 32 x11::send
 w x11::should_close ! assert
 
-event 12 4 char char$$
+event 12 4 char at!!
 server event 7 x11::send
 w x11::should_close ! assert
 server event 7 + 25 x11::send

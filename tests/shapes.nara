@@ -7,7 +7,7 @@ func check row0 string row1 string row2 string row3 string row4 string : in
     for 0 5 y do
         for 0 7 x do
             c x y gfx::Canvas.get_pixel gfx::WHITE =
-            rows y + ?? x char?? '#' = = assert
+            rows y + ?? x at?? '#' = = assert
         end
     end
     c gfx::BLACK gfx::Canvas.clear

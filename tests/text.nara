@@ -22,7 +22,7 @@ c 0 0 "A" -1 gfx::WHITE gfx::Canvas.text
 for 0 8 y do
     for 0 8 x do
         c x y gfx::Canvas.get_pixel
-        if rows y + ?? x char?? '#' = then INK else PAPER end = assert
+        if rows y + ?? x at?? '#' = then INK else PAPER end = assert
     end
 end
 
@@ -32,7 +32,7 @@ c -19 -17 "X\n A" 2 INK gfx::Canvas.text
 for 0 8 y do
     for 0 8 x do
         c x y gfx::Canvas.get_pixel
-        if rows y 1 + 2 / + ?? x 3 + 2 / char?? '#' = then INK else PAPER end = assert
+        if rows y 1 + 2 / + ?? x 3 + 2 / at?? '#' = then INK else PAPER end = assert
     end
 end
 

@@ -14,9 +14,9 @@ namespace x11 in
     var wheel int64
 
     func reset_input : in
-        keysyms 0 256 sizeof(int64) * memset
-        keys 0 256 sizeof(int64) * memset
-        buttons 0 10 sizeof(int64) * memset
+        keysyms 0 256 sizeof@int64 * memset
+        keys 0 256 sizeof@int64 * memset
+        buttons 0 10 sizeof@int64 * memset
         pointer_x 0 !!
         pointer_y 0 !!
         wheel 0 !!
